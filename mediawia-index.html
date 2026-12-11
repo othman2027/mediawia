@@ -1,0 +1,2850 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MEDIAWIA | ميدياوية — منصة التسويق الرقمي وتكبير الحسابات</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Cairo', 'sans-serif'] },
+          colors: {
+            royal: {
+              50: '#fff1f2', 100: '#ffe4e6', 200: '#fecdd3', 500: '#e11d48',
+              600: '#be123c', 700: '#9f1239', 800: '#881337', 900: '#5c061d', 950: '#380210'
+            },
+            gold: { 400: '#facc15', 500: '#eab308', 600: '#ca8a04' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #140308;
+      color: #f8fafc;
+      margin: 0; padding: 0; overflow-x: hidden;
+    }
+    .app-shell {
+      max-width: 480px; margin: 0 auto; min-height: 100vh;
+      background: linear-gradient(180deg, #2b040e 0%, #170308 45%, #120206 100%);
+      position: relative; box-shadow: 0 0 60px rgba(190, 18, 60, 0.25);
+      padding-bottom: 92px;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .royal-gradient { background: linear-gradient(135deg, #be123c 0%, #881337 60%, #5c061d 100%); }
+    .gold-gradient { background: linear-gradient(135deg, #facc15 0%, #ca8a04 100%); }
+    .bottom-nav {
+      max-width: 480px; margin: 0 auto;
+      background: rgba(34, 4, 12, 0.94);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid rgba(250, 204, 21, 0.22);
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(225, 29, 72, 0.45); }
+      50% { box-shadow: 0 0 30px rgba(250, 204, 21, 0.45); }
+    }
+    .crown-glow { animation: pulseGlow 3s infinite; }
+  </style>
+</head>
+<body>
+
+<div class="app-shell" id="appRoot">
+  <!-- Global Toast -->
+  <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden w-[92%] max-w-[440px]">
+    <div id="toastContent" class="px-4 py-3 rounded-2xl text-xs font-extrabold shadow-2xl border flex items-center justify-between gap-2"></div>
+  </div>
+
+  <!-- Custom Balance Adjustment Modal -->
+  <div id="balanceModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-5">
+    <div class="w-full max-w-sm glass-card rounded-3xl p-5 border border-gold-400/40 space-y-4">
+      <h3 id="balanceModalTitle" class="text-sm font-black text-gold-400">تعديل رصيد المستخدم</h3>
+      <p id="balanceModalSubtitle" class="text-xs text-rose-200/80"></p>
+      <input type="number" step="0.0001" min="0.0001" id="balanceModalAmount" placeholder="أدخل المبلغ بالدولار ($)" class="w-full px-4 py-3 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-gold-400" />
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="confirmBalanceAdjustment()" class="py-2.5 rounded-xl royal-gradient text-xs font-extrabold text-white">تأكيد الحفظ في القاعدة</button>
+        <button onclick="closeBalanceModal()" class="py-2.5 rounded-xl bg-white/10 text-xs font-bold text-rose-200">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Staff Permissions Modal -->
+  <div id="permissionsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-5">
+    <div class="w-full max-w-sm glass-card rounded-3xl p-5 border border-gold-400/40 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-gold-400">🛡️ صلاحيات المشرف</h3>
+        <button onclick="closePermissionsModal()" class="text-xs text-rose-300">✕</button>
+      </div>
+      <p id="permModalUserLabel" class="text-xs text-rose-200/80 font-bold"></p>
+
+      <div class="space-y-2 text-xs">
+        <label class="flex items-center justify-between p-2.5 rounded-xl bg-black/40 border border-white/10">
+          <span>تفعيل دور المشرف (Support / Admin)</span>
+          <input type="checkbox" id="permIsStaff" class="w-4 h-4 accent-rose-600" />
+        </label>
+        <label class="flex items-center justify-between p-2.5 rounded-xl bg-black/40 border border-white/10">
+          <span>صلاحية شحن وخصم وتجميد الأعضاء</span>
+          <input type="checkbox" id="permManageUsers" class="w-4 h-4 accent-rose-600" />
+        </label>
+        <label class="flex items-center justify-between p-2.5 rounded-xl bg-black/40 border border-white/10">
+          <span>صلاحية قبول ورفض طلبات الشحن</span>
+          <input type="checkbox" id="permManageRecharges" class="w-4 h-4 accent-rose-600" />
+        </label>
+        <label class="flex items-center justify-between p-2.5 rounded-xl bg-black/40 border border-white/10">
+          <span>صلاحية إدارة المزودين والخدمات والأسعار</span>
+          <input type="checkbox" id="permManageProviders" class="w-4 h-4 accent-rose-600" />
+        </label>
+        <label class="flex items-center justify-between p-2.5 rounded-xl bg-black/40 border border-white/10">
+          <span>صلاحية الإعلانات والصيانة والهدية</span>
+          <input type="checkbox" id="permManageSettings" class="w-4 h-4 accent-rose-600" />
+        </label>
+        <label class="flex items-center justify-between p-2.5 rounded-xl bg-black/40 border border-white/10">
+          <span>صلاحية إدارة الطلبات ورسائل الدعم</span>
+          <input type="checkbox" id="permManageOrders" class="w-4 h-4 accent-rose-600" />
+        </label>
+      </div>
+
+      <button onclick="saveStaffPermissions()" class="w-full py-3 rounded-xl gold-gradient text-black font-black text-xs shadow-lg">
+        💾 حفظ الصلاحيات في قاعدة البيانات
+      </button>
+    </div>
+  </div>
+
+  <!-- Maintenance Overlay -->
+  <div id="maintenanceOverlay" class="hidden fixed inset-0 z-50 bg-[#180309]/95 backdrop-blur-xl flex items-center justify-center p-6">
+    <div class="max-w-sm w-full glass-card rounded-3xl p-7 text-center border border-gold-500/30">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl royal-gradient flex items-center justify-center text-3xl shadow-lg">🛠️</div>
+      <h2 class="text-xl font-extrabold text-gold-400 mb-2">المنصة في وضع الصيانة</h2>
+      <p id="maintenanceMessageText" class="text-sm text-rose-100/80 leading-relaxed mb-6">
+        نقوم حالياً بإجراء تحديثات وتطوير لخدمات ميدياوية، سنعود للعمل خلال دقائق.
+      </p>
+      <button onclick="logoutUser()" class="w-full py-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition">
+        تسجيل الخروج / دخول الإدارة
+      </button>
+    </div>
+  </div>
+
+  <!-- AUTH SCREEN -->
+  <div id="authScreen" class="min-h-screen flex flex-col justify-center px-5 py-8">
+    <div class="flex justify-between items-center mb-4">
+      <span id="dbStatusBadge" class="px-3 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+        ☁️ متصل بالسحابة (Supabase)
+      </span>
+      <button onclick="toggleLanguage()" class="px-3 py-1.5 rounded-full glass-card text-xs font-bold text-gold-400 border border-gold-500/30">
+        🌐 <span id="langBadgeAuth">EN</span>
+      </button>
+    </div>
+
+    <div class="text-center mb-7">
+      <div class="w-20 h-20 mx-auto mb-4 rounded-3xl royal-gradient crown-glow flex items-center justify-center border-2 border-gold-400/60 shadow-2xl">
+        <span class="text-4xl">👑</span>
+      </div>
+      <h1 class="text-3xl font-black tracking-tight text-white">MEDIAWIA <span class="text-gold-400">ميدياوية</span></h1>
+      <p class="text-xs text-rose-200/80 mt-1.5" data-i18n="auth_subtitle">منصة التسويق الرقمي وتكبير الحسابات الأسرع والأكثر أماناً</p>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6 border border-rose-500/25 shadow-2xl">
+      <!-- Tabs -->
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-black/40 mb-6">
+        <button id="tabLoginBtn" onclick="switchAuthMode('login')" class="py-2.5 rounded-xl text-sm font-extrabold royal-gradient text-white shadow transition" data-i18n="login_tab">تسجيل الدخول</button>
+        <button id="tabRegisterBtn" onclick="switchAuthMode('register')" class="py-2.5 rounded-xl text-sm font-bold text-rose-200/70 hover:text-white transition" data-i18n="register_tab">إنشاء حساب</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-rose-200 mb-1.5" data-i18n="email_label">البريد الإلكتروني</label>
+          <input type="email" id="loginEmail" required placeholder="name@example.com" class="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/15 text-white text-sm focus:outline-none focus:border-gold-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-rose-200 mb-1.5" data-i18n="pass_label">كلمة المرور</label>
+          <div class="relative">
+            <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/15 text-white text-sm focus:outline-none focus:border-gold-400" />
+            <button type="button" onclick="togglePass('loginPassword')" class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-rose-300">👁️</button>
+          </div>
+        </div>
+        <button type="submit" id="loginSubmitBtn" class="w-full py-3.5 rounded-xl royal-gradient hover:opacity-95 text-white font-extrabold text-sm shadow-lg border border-gold-400/30 transition">
+          <span data-i18n="login_btn">دخول إلى المنصة</span>
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-3.5 hidden">
+        <div>
+          <label class="block text-xs font-bold text-rose-200 mb-1" data-i18n="fullname_label">الاسم الكامل</label>
+          <input type="text" id="regName" required placeholder="أحمد محمد" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white text-sm focus:outline-none focus:border-gold-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-rose-200 mb-1" data-i18n="email_label">البريد الإلكتروني</label>
+          <input type="email" id="regEmail" required placeholder="name@example.com" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white text-sm focus:outline-none focus:border-gold-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-rose-200 mb-1" data-i18n="pass_label">كلمة المرور</label>
+          <input type="password" id="regPassword" required minlength="6" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white text-sm focus:outline-none focus:border-gold-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-rose-200 mb-1" data-i18n="ref_code_label">كود الدعوة (اختياري)</label>
+          <input type="text" id="regReferral" placeholder="Mediawya00001" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white text-sm focus:outline-none focus:border-gold-400" />
+        </div>
+        <button type="submit" id="regSubmitBtn" class="w-full py-3.5 rounded-xl royal-gradient hover:opacity-95 text-white font-extrabold text-sm shadow-lg border border-gold-400/30 transition">
+          <span data-i18n="register_btn">إنشاء حساب جديد</span>
+        </button>
+      </form>
+    </div>
+
+    <div class="mt-6 text-center text-[11px] text-rose-200/50">
+      MEDIAWIA Cloud Platform • Supabase & Cloudflare Workers
+    </div>
+  </div>
+
+  <!-- MAIN APP SCREEN -->
+  <div id="mainAppScreen" class="hidden">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 px-4 py-3 bg-[#24030c]/95 backdrop-blur-xl border-b border-white/10">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl royal-gradient flex items-center justify-center border border-gold-400/50 shadow">
+            <span class="text-xl">👑</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-black text-sm text-white">MEDIAWIA</span>
+              <span id="roleBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-gold-500 text-black">OWNER</span>
+            </div>
+            <button onclick="copyText(currentUser.publicCode)" class="text-[11px] text-gold-400 font-bold flex items-center gap-1 hover:underline">
+              <span id="headerUserCode">Mediawya00001</span> 📋
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Balance Pill -->
+          <div class="px-3 py-1.5 rounded-2xl glass-card border border-gold-400/30 text-left">
+            <div class="text-xs font-black text-gold-400" id="headerBalanceUsd">$0.0000</div>
+            <div class="text-[10px] text-rose-200/75" id="headerBalanceSyp">0 ل.س</div>
+          </div>
+
+          <!-- Switch Admin / User Mode -->
+          <button id="toggleAdminModeBtn" onclick="toggleAdminView()" class="hidden px-2.5 py-2 rounded-xl gold-gradient text-black font-extrabold text-xs shadow">
+            ⚙️ الإدارة
+          </button>
+
+          <!-- Language Switch -->
+          <button onclick="toggleLanguage()" class="w-9 h-9 rounded-xl glass-card flex items-center justify-center text-xs font-bold text-white">
+            <span id="langBadgeMain">EN</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Global Announcement Banner -->
+      <div id="announcementBar" class="hidden mt-2.5 px-3 py-2 rounded-xl bg-gradient-to-r from-rose-900/90 via-rose-700/90 to-rose-900/90 border border-gold-400/40 flex items-center gap-2">
+        <span class="text-sm">📢</span>
+        <p id="announcementText" class="text-xs font-bold text-white truncate"></p>
+      </div>
+    </header>
+
+    <!-- USER VIEWS CONTAINER -->
+    <main id="userViewsContainer" class="p-4 space-y-5">
+      <!-- 1. HOME VIEW -->
+      <section id="view-home" class="space-y-4">
+        <div class="royal-gradient rounded-3xl p-5 border border-gold-400/35 shadow-xl relative overflow-hidden">
+          <div class="relative z-10">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-rose-100/80 font-semibold" data-i18n="welcome_back">أهلاً بك في ميدياوية،</span>
+              <button onclick="syncAllFromCloud(true)" class="text-[11px] bg-black/30 px-2.5 py-1 rounded-full text-gold-400 font-bold">🔄 مزامنة</button>
+            </div>
+            <h2 id="homeUserName" class="text-xl font-black text-white mt-0.5">...</h2>
+            <div class="mt-4 grid grid-cols-2 gap-2.5">
+              <div class="bg-black/30 rounded-2xl p-3 border border-white/10">
+                <div class="text-[11px] text-rose-200/70" data-i18n="current_balance">الرصيد الحالي</div>
+                <div id="homeBalanceUsd" class="text-lg font-black text-gold-400 mt-0.5">$0.0000</div>
+              </div>
+              <div class="bg-black/30 rounded-2xl p-3 border border-white/10">
+                <div class="text-[11px] text-rose-200/70" data-i18n="total_orders">إجمالي الطلبات</div>
+                <div id="homeOrdersCount" class="text-lg font-black text-white mt-0.5">0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Gift & Promo Code -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="glass-card rounded-2xl p-3.5 border border-gold-400/25 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xl">🎁</span>
+                <span id="dailyGiftBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">متاحة</span>
+              </div>
+              <h3 class="text-xs font-extrabold text-white" data-i18n="daily_gift">الهدية اليومية</h3>
+              <p id="dailyGiftAmountLabel" class="text-[11px] text-gold-400 font-bold mt-0.5">$0.0001</p>
+            </div>
+            <button id="claimDailyGiftBtn" onclick="claimDailyGift()" class="mt-3 w-full py-2 rounded-xl gold-gradient text-black font-extrabold text-xs shadow">
+              استلام الآن
+            </button>
+          </div>
+
+          <div class="glass-card rounded-2xl p-3.5 border border-white/10 flex flex-col justify-between">
+            <div>
+              <span class="text-xl">🎟️</span>
+              <h3 class="text-xs font-extrabold text-white mt-1" data-i18n="redeem_code">تفعيل كود هدية</h3>
+              <input type="text" id="promoCodeInput" placeholder="أدخل الكود هنا" class="mt-1.5 w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/15 text-xs text-white focus:outline-none focus:border-gold-400" />
+            </div>
+            <button onclick="redeemPromoCode()" class="mt-2.5 w-full py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">
+              تفعيل الكود
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Order Box -->
+        <div class="glass-card rounded-3xl p-4 border border-white/10 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black text-white flex items-center gap-1.5">⚡ <span data-i18n="new_order">طلب خدمة جديد</span></h3>
+            <span id="activeServicesHint" class="text-[11px] text-gold-400 font-bold">0 خدمة متوفرة</span>
+          </div>
+
+          <!-- Categories Horizontal Scroll -->
+          <div>
+            <label class="block text-xs font-bold text-rose-200 mb-2" data-i18n="choose_category">1. اختر المنصة / التصنيف</label>
+            <div id="categoryChips" class="flex gap-2 overflow-x-auto hide-scrollbar pb-1"></div>
+          </div>
+
+          <!-- Service Select -->
+          <div>
+            <label class="block text-xs font-bold text-rose-200 mb-1.5" data-i18n="choose_service">2. اختر الخدمة</label>
+            <select id="serviceSelect" onchange="onServiceChange()" class="w-full px-3.5 py-3 rounded-xl bg-[#260610] border border-white/15 text-white text-xs font-bold focus:outline-none focus:border-gold-400">
+              <option value="">-- لا توجد خدمات مستوردة بعد --</option>
+            </select>
+          </div>
+
+          <!-- Service Details Box -->
+          <div id="serviceInfoBox" class="hidden p-3 rounded-2xl bg-black/35 border border-white/10 text-xs space-y-1">
+            <div class="flex justify-between">
+              <span class="text-rose-200/70">السعر لكل 1000:</span>
+              <span id="srvRateDisplay" class="font-extrabold text-gold-400">$0.00</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-rose-200/70">الحد الأدنى / الأعلى:</span>
+              <span id="srvMinMaxDisplay" class="font-bold text-white">0 - 0</span>
+            </div>
+            <p id="srvDescDisplay" class="text-[11px] text-rose-100/70 pt-1 border-t border-white/5"></p>
+          </div>
+
+          <!-- Target Link -->
+          <div>
+            <label class="block text-xs font-bold text-rose-200 mb-1.5" data-i18n="target_link">3. رابط الحساب أو المنشور</label>
+            <input type="url" id="orderLinkInput" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white text-xs focus:outline-none focus:border-gold-400" />
+          </div>
+
+          <!-- Quantity -->
+          <div>
+            <label class="block text-xs font-bold text-rose-200 mb-1.5" data-i18n="quantity">4. الكمية المطلوبة</label>
+            <input type="number" id="orderQtyInput" oninput="calculateOrderPrice()" placeholder="1000" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white text-xs focus:outline-none focus:border-gold-400" />
+          </div>
+
+          <!-- Total Price Preview -->
+          <div class="p-3.5 rounded-2xl bg-gradient-to-r from-black/50 to-rose-950/60 border border-gold-400/30 flex items-center justify-between">
+            <span class="text-xs font-bold text-rose-100" data-i18n="final_price">التكلفة الإجمالية:</span>
+            <span id="orderTotalPrice" class="text-lg font-black text-gold-400">$0.0000</span>
+          </div>
+
+          <button id="submitOrderBtn" onclick="submitServiceOrder()" class="w-full py-3.5 rounded-2xl royal-gradient hover:opacity-95 text-white font-black text-sm shadow-lg border border-gold-400/40 transition">
+            🚀 تأكيد وتنفيذ الطلب فوراً
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. SERVICES CATALOG VIEW -->
+      <section id="view-services" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-black text-white">📋 قائمة الخدمات والأسعار</h2>
+          <span id="servicesCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-600/30 text-rose-200">0 خدمة</span>
+        </div>
+        <input type="text" id="serviceSearchInput" oninput="renderServicesCatalog()" placeholder="🔍 ابحث عن خدمة مستوردة..." class="w-full px-4 py-3 rounded-2xl glass-card text-xs text-white focus:outline-none focus:border-gold-400" />
+        <div id="catalogList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- 3. MY ORDERS VIEW -->
+      <section id="view-orders" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-black text-white">📦 سجل طلباتي</h2>
+          <button onclick="syncAllFromCloud(true)" class="text-xs text-gold-400 font-bold">🔄 تحديث</button>
+        </div>
+        <div id="userOrdersList" class="space-y-3"></div>
+      </section>
+
+      <!-- 4. WALLET & RECHARGE VIEW -->
+      <section id="view-wallet" class="hidden space-y-4">
+        <div class="royal-gradient rounded-3xl p-5 border border-gold-400/40 shadow-xl">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-rose-100/80">رصيد محفظتك</span>
+            <span id="walletSypRateLabel" class="text-xs font-extrabold text-gold-400">1$ = 155 ل.س</span>
+          </div>
+          <div id="walletMainUsd" class="text-3xl font-black text-white mt-1">$0.0000</div>
+          <div id="walletMainSyp" class="text-xs font-bold text-gold-300 mt-0.5">0 ليرة سورية</div>
+
+          <div class="grid grid-cols-3 gap-1.5 mt-4 p-1 rounded-2xl bg-black/35">
+            <button onclick="switchWalletTab('recharge')" id="wTab-recharge" class="py-2 rounded-xl text-xs font-extrabold bg-gold-500 text-black">شحن رصيد</button>
+            <button onclick="switchWalletTab('transfer')" id="wTab-transfer" class="py-2 rounded-xl text-xs font-bold text-white">تحويل لصديق</button>
+            <button onclick="switchWalletTab('history')" id="wTab-history" class="py-2 rounded-xl text-xs font-bold text-white">السجل</button>
+          </div>
+        </div>
+
+        <!-- Recharge Sub-view -->
+        <div id="walletSub-recharge" class="glass-card rounded-3xl p-4 border border-white/10 space-y-4">
+          <h3 class="text-sm font-black text-white">💳 اختر طريقة الشحن</h3>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="selectPaymentMethod('shamcash')" id="pm-shamcash" class="p-3 rounded-2xl border-2 border-gold-400 bg-rose-950/60 text-center">
+              <div class="text-xl mb-1">🏦</div>
+              <div class="text-xs font-extrabold text-white">شام كاش</div>
+              <div class="text-[10px] text-gold-400">الحد الأدنى 1$ أو 200 ل.س</div>
+            </button>
+            <button type="button" onclick="selectPaymentMethod('stars')" id="pm-stars" class="p-3 rounded-2xl border border-white/15 bg-black/30 text-center">
+              <div class="text-xl mb-1">⭐</div>
+              <div class="text-xs font-extrabold text-white">نجوم تلجرام</div>
+              <div class="text-[10px] text-rose-200/70">كل 85 نجمة = 1$</div>
+            </button>
+          </div>
+
+          <div id="shamcashDetails" class="p-3.5 rounded-2xl bg-black/40 border border-gold-400/25 space-y-3">
+            <div class="flex items-center gap-3">
+              <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=5726acc42a1cac50aab1f227cc1ac636" alt="ShamCash QR" class="w-20 h-20 rounded-xl bg-white p-1 shrink-0" />
+              <div class="space-y-1 text-xs">
+                <div class="text-rose-200/70">اسم صاحب الحساب:</div>
+                <div class="font-extrabold text-white">عثمان احمد صالح</div>
+                <div class="text-rose-200/70 pt-1">رمز المحفظة:</div>
+                <button type="button" onclick="copyText('5726acc42a1cac50aab1f227cc1ac636')" class="text-[10px] font-mono bg-white/10 px-2 py-1 rounded text-gold-400 break-all text-right">
+                  5726acc42a1cac50aab1f227cc1ac636 📋
+                </button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-rose-200 mb-1">العملة المحولة</label>
+                <select id="rechargeCurrency" class="w-full px-3 py-2 rounded-xl bg-[#260610] border border-white/15 text-xs text-white">
+                  <option value="USD">دولار أمريكي ($)</option>
+                  <option value="SYP">ليرة سورية (ل.س)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-rose-200 mb-1">المبلغ المحول</label>
+                <input type="number" step="any" id="rechargeAmount" placeholder="1" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+              </div>
+            </div>
+          </div>
+
+          <div id="starsDetails" class="hidden p-3.5 rounded-2xl bg-black/40 border border-gold-400/25 space-y-3">
+            <div class="text-xs text-rose-100 leading-relaxed">
+              حول النجوم مباشرة إلى حساب التلجرام:
+              <button type="button" onclick="copyText('@othman_1_6')" class="font-extrabold text-gold-400 underline mr-1">@othman_1_6 📋</button>
+              <div class="text-[11px] text-rose-200/75 mt-1">سعر الصرف: كل <strong>85 نجمة</strong> = <strong>1.00$</strong></div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-rose-200 mb-1">عدد النجوم المحولة (الحد الأدنى 85)</label>
+              <input type="number" id="starsCountInput" oninput="previewStarsUsd()" placeholder="85" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+              <div class="text-[11px] text-gold-400 font-bold mt-1">القيمة المضافة لمحفظتك: <span id="starsUsdPreview">$0.00</span></div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-rose-200 mb-1">رقم عملية التحويل / اسم حسابك</label>
+            <input type="text" id="rechargeTxId" placeholder="أدخل رقم العملية أو معرفك" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-rose-200 mb-1">إرفاق صورة إيصال التحويل</label>
+            <input type="file" id="rechargeReceiptFile" accept="image/*" class="w-full text-xs text-rose-200 file:ml-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rose-600 file:text-white" />
+          </div>
+
+          <button onclick="submitRechargeRequest()" class="w-full py-3 rounded-2xl royal-gradient text-white font-extrabold text-xs shadow-lg border border-gold-400/30">
+            📤 إرسال طلب الشحن للإدارة
+          </button>
+        </div>
+
+        <!-- Transfer Sub-view -->
+        <div id="walletSub-transfer" class="hidden glass-card rounded-3xl p-4 border border-white/10 space-y-3.5">
+          <h3 class="text-sm font-black text-white">💸 تحويل رصيد لمستخدم آخر</h3>
+          <div>
+            <label class="block text-xs font-bold text-rose-200 mb-1">معرّف المستلم أو بريده الإلكتروني</label>
+            <input type="text" id="transferRecipient" placeholder="Mediawya00002 أو user@mail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-rose-200 mb-1">المبلغ بالدولار ($)</label>
+            <input type="number" step="0.01" id="transferAmount" placeholder="1.00" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+          </div>
+          <button onclick="submitWalletTransfer()" class="w-full py-3 rounded-2xl gold-gradient text-black font-extrabold text-xs shadow-lg">
+            إرسال الرصيد الآن
+          </button>
+        </div>
+
+        <!-- History Sub-view -->
+        <div id="walletSub-history" class="hidden space-y-2.5">
+          <div id="walletTransactionsList" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- 5. PROFILE, REFERRAL & SUPPORT VIEW -->
+      <section id="view-profile" class="hidden space-y-4">
+        <div class="glass-card rounded-3xl p-5 border border-white/10 space-y-3">
+          <div class="flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-2xl royal-gradient flex items-center justify-center text-2xl font-black border border-gold-400/50">👤</div>
+            <div>
+              <h3 id="profileNameDisplay" class="text-base font-black text-white">اسم المستخدم</h3>
+              <p id="profileEmailDisplay" class="text-xs text-rose-200/70">email@example.com</p>
+              <span id="profileCodeDisplay" class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-gold-500/20 text-gold-400 text-[11px] font-extrabold">Mediawya00001</span>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-white/10 flex gap-2">
+            <input type="text" id="editFullNameInput" placeholder="تعديل الاسم الكامل" class="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+            <button onclick="updateUserProfile()" class="px-4 py-2 rounded-xl bg-rose-600 text-xs font-bold text-white">حفظ</button>
+          </div>
+        </div>
+
+        <!-- Referral Card -->
+        <div class="glass-card rounded-3xl p-4 border border-gold-400/25 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black text-gold-400">🤝 نظام دعوة الأصدقاء</h3>
+            <span id="referralPercentBadge" class="px-2.5 py-0.5 rounded-full bg-gold-500 text-black text-xs font-black">10%</span>
+          </div>
+          <p class="text-xs text-rose-100/80 leading-relaxed">
+            شارك كود الدعوة الخاص بك مع أصدقائك، واحصل تلقائياً على نسبة من كل عملية شحن يقومون بها!
+          </p>
+          <div class="flex items-center justify-between p-3 rounded-xl bg-black/40 border border-white/10">
+            <span id="myReferralCode" class="font-mono text-sm font-black text-white">Mediawya00001</span>
+            <button onclick="copyText(currentUser.publicCode)" class="px-3 py-1.5 rounded-lg gold-gradient text-black text-xs font-extrabold">نسخ الكود</button>
+          </div>
+        </div>
+
+        <!-- Support Message to Admin -->
+        <div class="glass-card rounded-3xl p-4 border border-white/10 space-y-3">
+          <h3 class="text-sm font-black text-white">📩 مراسلة الإدارة والدعم الفني</h3>
+          <textarea id="supportMsgText" rows="3" placeholder="اكتب رسالتك أو استفسارك للإدارة هنا..." class="w-full p-3 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:outline-none focus:border-gold-400"></textarea>
+          <div>
+            <label class="block text-[11px] text-rose-200 mb-1">إرفاق صورة توضيحية (اختياري)</label>
+            <input type="file" id="supportMsgImage" accept="image/*" class="w-full text-xs text-rose-200 file:ml-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-white/15 file:text-white" />
+          </div>
+          <button onclick="sendSupportMessage()" class="w-full py-3 rounded-xl royal-gradient text-white font-extrabold text-xs">
+            إرسال الرسالة للإدارة
+          </button>
+        </div>
+
+        <button onclick="logoutUser()" class="w-full py-3 rounded-2xl bg-white/10 hover:bg-rose-900/50 text-rose-200 font-extrabold text-xs border border-white/10">
+          🚪 تسجيل الخروج
+        </button>
+      </section>
+    </main>
+
+    <!-- ADMIN / OWNER PANEL CONTAINER -->
+    <main id="adminViewsContainer" class="hidden p-4 space-y-5">
+      <!-- 1. ADMIN DASHBOARD -->
+      <section id="admin-dashboard" class="space-y-4">
+        <div class="royal-gradient rounded-3xl p-5 border border-gold-400/40">
+          <h2 class="text-lg font-black text-white">👑 لوحة تحكم الإدارة — MEDIAWIA</h2>
+          <p class="text-xs text-rose-100/80 mt-0.5">مزامنة سحابية حية على جميع الأجهزة (Supabase + Worker)</p>
+          <div class="grid grid-cols-3 gap-2 mt-4">
+            <div class="bg-black/35 p-2.5 rounded-2xl text-center">
+              <div class="text-[10px] text-rose-200">المستخدمون</div>
+              <div id="statUsersCount" class="text-base font-black text-white">0</div>
+            </div>
+            <div class="bg-black/35 p-2.5 rounded-2xl text-center">
+              <div class="text-[10px] text-rose-200">الخدمات المستوردة</div>
+              <div id="statServicesCount" class="text-base font-black text-gold-400">0</div>
+            </div>
+            <div class="bg-black/35 p-2.5 rounded-2xl text-center">
+              <div class="text-[10px] text-rose-200">نسبة الربح</div>
+              <div id="statProfitPercent" class="text-base font-black text-emerald-400">0%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Global Profit Rate Setting -->
+        <div class="glass-card rounded-3xl p-4 border border-gold-400/25 space-y-3">
+          <h3 class="text-sm font-black text-gold-400">📈 نسبة الربح العامة المركزية (1% - 1000%)</h3>
+          <div class="flex gap-2">
+            <input type="number" id="adminProfitInput" min="0" max="1000" step="0.1" placeholder="مثال: 25" class="flex-1 px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-sm font-bold text-white" />
+            <button onclick="saveGlobalProfit()" class="px-5 py-2.5 rounded-xl gold-gradient text-black font-black text-xs">حفظ النسبة</button>
+          </div>
+          <p class="text-[11px] text-rose-200/70">المعادلة: سعر البيع = تكلفة المزود × (1 + نسبة الربح ÷ 100)</p>
+        </div>
+
+        <!-- Daily Gift & Referral Settings -->
+        <div class="glass-card rounded-3xl p-4 border border-white/10 space-y-3">
+          <h3 class="text-sm font-black text-white">🎁 إعدادات الهدية اليومية والإحالة</h3>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-black/30">
+            <span class="text-xs font-bold">تفعيل الهدية اليومية</span>
+            <input type="checkbox" id="adminDailyGiftEnabled" checked class="w-5 h-5 accent-rose-600" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-rose-200 mb-1">سعر الصرف (1$ = ل.س)</label>
+              <input type="number" step="any" min="1" id="adminUsdToSypInput" value="155" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-rose-200 mb-1">قيمة الهدية ($)</label>
+              <input type="number" step="0.0001" id="adminDailyGiftAmount" value="0.0001" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-rose-200 mb-1">مدة تكرار الهدية (بالساعات)</label>
+              <input type="number" step="0.5" min="0.5" id="adminDailyGiftHours" value="24" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-rose-200 mb-1">نسبة دعوة صديق (%)</label>
+              <input type="number" step="1" id="adminReferralPercent" value="10" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+            </div>
+          </div>
+          <button onclick="savePlatformSettings()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs">حفظ في قاعدة البيانات</button>
+        </div>
+
+        <!-- Promo Codes Generator -->
+        <div class="glass-card rounded-3xl p-4 border border-gold-400/25 space-y-3">
+          <h3 class="text-sm font-black text-gold-400">🎟️ إنشاء أكواد هدية للمستخدمين</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="adminPromoCodeInput" placeholder="اسم الكود (مثال: VIP50)" class="px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white uppercase" />
+            <input type="number" step="0.0001" min="0.0001" id="adminPromoAmountInput" placeholder="قيمة الهدية ($)" class="px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+          </div>
+          <button onclick="createPromoCodeAdmin()" class="w-full py-2.5 rounded-xl gold-gradient text-black font-black text-xs shadow">
+            ➕ إنشاء وحفظ الكود
+          </button>
+          <div id="adminPromoCodesList" class="space-y-1.5 pt-1"></div>
+        </div>
+
+        <!-- Announcement & Maintenance -->
+        <div class="glass-card rounded-3xl p-4 border border-white/10 space-y-3">
+          <h3 class="text-sm font-black text-white">📢 الإعلان العام ووضع الصيانة</h3>
+          <div class="flex gap-2">
+            <input type="text" id="adminAnnouncementInput" placeholder="اكتب نص الإعلان لجميع المستخدمين..." class="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+            <button onclick="publishAnnouncement()" class="px-3 py-2 rounded-xl bg-emerald-600 text-xs font-bold">نشر</button>
+            <button onclick="clearAnnouncement()" class="px-3 py-2 rounded-xl bg-white/10 text-xs font-bold">حذف</button>
+          </div>
+          <div class="pt-2 border-t border-white/10 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-rose-200">إيقاف التطبيق (وضع الصيانة)</span>
+              <input type="checkbox" id="adminMaintToggle" class="w-5 h-5 accent-rose-600" />
+            </div>
+            <input type="text" id="adminMaintMsgInput" placeholder="رسالة الصيانة للمستخدمين..." class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+            <button onclick="saveMaintenanceSettings()" class="w-full py-2 rounded-xl bg-white/15 text-xs font-bold">تحديث حالة الصيانة</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PROVIDERS & API IMPORT -->
+      <section id="admin-providers" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-black text-white">🔌 مزودو الخدمات (SMM API v2)</h2>
+          <button onclick="deleteAllImportedServices()" class="px-2.5 py-1 rounded-lg bg-rose-900/70 text-[11px] font-bold text-rose-200">مسح الخدمات</button>
+        </div>
+
+        <div class="glass-card rounded-3xl p-4 border border-white/10 space-y-3">
+          <input type="text" id="provNameInput" placeholder="اسم المزود (مثال: مزود ميدياوية الرئيسي)" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+          <input type="url" id="provUrlInput" value="https://grammar-passes-highways-menus.trycloudflare.com/api/v2" placeholder="رابط API v2" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+          <input type="password" id="provKeyInput" placeholder="مفتاح API Key (يُحفظ في الخادم وقاعدة البيانات)" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+          <button id="addProvBtn" onclick="addProviderWorker()" class="w-full py-3 rounded-xl royal-gradient text-white font-extrabold text-xs shadow-lg">
+            ➕ إضافة المزود وحفظه في الخادم
+          </button>
+        </div>
+
+        <div id="providersList" class="space-y-3"></div>
+      </section>
+
+      <!-- 3. RECHARGE REQUESTS & SUPPORT MESSAGES -->
+      <section id="admin-recharges" class="hidden space-y-4">
+        <h2 class="text-lg font-black text-white">💳 طلبات الشحن والرسائل</h2>
+        <div id="adminRechargesList" class="space-y-3"></div>
+        <h3 class="text-sm font-black text-gold-400 pt-2">📩 رسائل الدعم من المستخدمين</h3>
+        <div id="adminMessagesList" class="space-y-3"></div>
+      </section>
+
+      <!-- 4. USERS & STAFF MANAGEMENT -->
+      <section id="admin-users" class="hidden space-y-4">
+        <h2 class="text-lg font-black text-white">👥 إدارة المستخدمين والمشرفين</h2>
+        <div id="adminUsersList" class="space-y-3"></div>
+      </section>
+
+      <!-- 5. ALL ORDERS MANAGEMENT -->
+      <section id="admin-orders" class="hidden space-y-4">
+        <h2 class="text-lg font-black text-white">📊 جميع طلبات المنصة</h2>
+        <div id="adminOrdersList" class="space-y-3"></div>
+      </section>
+    </main>
+
+    <!-- USER BOTTOM NAVIGATION BAR -->
+    <nav id="userBottomNav" class="bottom-nav fixed bottom-0 left-0 right-0 z-40 px-2 py-2">
+      <div class="grid grid-cols-5 gap-1 text-center">
+        <button onclick="switchUserView('home')" id="nav-home" class="flex flex-col items-center py-1.5 rounded-2xl text-gold-400 bg-white/10">
+          <span class="text-lg">🏠</span>
+          <span class="text-[10px] font-extrabold mt-0.5" data-i18n="nav_home">الرئيسية</span>
+        </button>
+        <button onclick="switchUserView('services')" id="nav-services" class="flex flex-col items-center py-1.5 rounded-2xl text-rose-200/70">
+          <span class="text-lg">📋</span>
+          <span class="text-[10px] font-bold mt-0.5" data-i18n="nav_services">الخدمات</span>
+        </button>
+        <button onclick="switchUserView('orders')" id="nav-orders" class="flex flex-col items-center py-1.5 rounded-2xl text-rose-200/70">
+          <span class="text-lg">📦</span>
+          <span class="text-[10px] font-bold mt-0.5" data-i18n="nav_orders">طلباتي</span>
+        </button>
+        <button onclick="switchUserView('wallet')" id="nav-wallet" class="flex flex-col items-center py-1.5 rounded-2xl text-rose-200/70">
+          <span class="text-lg">💳</span>
+          <span class="text-[10px] font-bold mt-0.5" data-i18n="nav_wallet">المحفظة</span>
+        </button>
+        <button onclick="switchUserView('profile')" id="nav-profile" class="flex flex-col items-center py-1.5 rounded-2xl text-rose-200/70">
+          <span class="text-lg">👤</span>
+          <span class="text-[10px] font-bold mt-0.5" data-i18n="nav_profile">حسابي</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ADMIN BOTTOM NAVIGATION BAR -->
+    <nav id="adminBottomNav" class="hidden bottom-nav fixed bottom-0 left-0 right-0 z-40 px-2 py-2">
+      <div class="grid grid-cols-5 gap-1 text-center">
+        <button onclick="switchAdminView('dashboard')" id="anav-dashboard" class="flex flex-col items-center py-1.5 rounded-2xl text-gold-400 bg-white/10">
+          <span class="text-lg">⚙️</span>
+          <span class="text-[10px] font-extrabold mt-0.5">الإعدادات</span>
+        </button>
+        <button onclick="switchAdminView('providers')" id="anav-providers" class="flex flex-col items-center py-1.5 rounded-2xl text-rose-200/70">
+          <span class="text-lg">🔌</span>
+          <span class="text-[10px] font-bold mt-0.5">المزودون</span>
+        </button>
+        <button onclick="switchAdminView('recharges')" id="anav-recharges" class="flex flex-col items-center py-1.5 rounded-2xl text-rose-200/70">
+          <span class="text-lg">💰</span>
+          <span class="text-[10px] font-bold mt-0.5">الشحن</span>
+        </button>
+        <button onclick="switchAdminView('users')" id="anav-users" class="flex flex-col items-center py-1.5 rounded-2xl text-rose-200/70">
+          <span class="text-lg">👥</span>
+          <span class="text-[10px] font-bold mt-0.5">الأعضاء</span>
+        </button>
+        <button onclick="switchAdminView('orders')" id="anav-orders" class="flex flex-col items-center py-1.5 rounded-2xl text-rose-200/70">
+          <span class="text-lg">📊</span>
+          <span class="text-[10px] font-bold mt-0.5">الطلبات</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+</div>
+
+<script>
+  function isExplicitLocalUrl(url) {
+    const u = (url || '').trim().toLowerCase();
+    return u.startsWith('local://') || u.startsWith('demo://');
+  }
+
+  function getMockProviderBalance() {
+    return { balance: '25.5000', currency: 'USD' };
+  }
+
+  function getMockProviderServices() {
+    const cats = [
+      { key: 'TikTok', ar: 'تيك توك', prefix: 1000 },
+      { key: 'Instagram', ar: 'انستقرام', prefix: 2000 },
+      { key: 'Telegram', ar: 'تلجرام', prefix: 3000 },
+      { key: 'Facebook', ar: 'فيسبوك', prefix: 4000 },
+      { key: 'YouTube', ar: 'يوتيوب', prefix: 5000 },
+      { key: 'WhatsApp', ar: 'واتساب', prefix: 6000 },
+      { key: 'Twitter', ar: 'تويتر / X', prefix: 7000 }
+    ];
+    const types = [
+      'متابعون حقيقيون', 'مشاهدات سريعة', 'لايكات فورية', 'تعليقات مخصصة',
+      'مشاركات / إعادة نشر', 'مشاهدات بث مباشر', 'حفظ منشورات', 'تصويت واستطلاعات',
+      'مشاهدات قصة / ستوري', 'تفاعلات متنوعة', 'أعضاء قنوات', 'مشاهدات ريلز / شورتس'
+    ];
+    const list = [];
+    let counter = 1;
+    for (const c of cats) {
+      for (let i = 0; i < 120; i++) {
+        const t = types[i % types.length];
+        const srvId = String(c.prefix + counter);
+        const rate = (0.08 + ((counter * 7) % 350) / 100).toFixed(4);
+        list.push({
+          service: srvId,
+          name: `${c.ar} — ${t} #${counter} (جودة عالية)`,
+          category: c.key,
+          rate,
+          min: 50,
+          max: 500000
+        });
+        counter++;
+      }
+    }
+    return list;
+  }
+
+  async function fetchSmmEndpoint(prov, action, extraParams = {}) {
+    if (!prov || !prov.url) {
+      throw new Error('رابط API للمزود غير موجود');
+    }
+    if (isExplicitLocalUrl(prov.url)) {
+      if (action === 'balance') return getMockProviderBalance();
+      if (action === 'services') return getMockProviderServices();
+      return { order: String(Math.floor(100000 + Math.random() * 900000)) };
+    }
+
+    const bodyObj = { url: prov.url, api_url: prov.url, apiKey: prov.apiKey, api_key: prov.apiKey, key: prov.apiKey, action, ...extraParams };
+    let lastErr = null;
+
+    try {
+      const wRes = await callWorker(`/${action}`, 'POST', bodyObj);
+      if (wRes && !wRes.error) return wRes;
+      lastErr = new Error(wRes?.error || 'استجابة غير صالحة من Worker');
+    } catch (e) {
+      lastErr = e;
+    }
+
+    try {
+      const params = new URLSearchParams({ action, ...extraParams });
+      if (prov.apiKey) params.set('key', prov.apiKey);
+      const directResp = await fetch(prov.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString()
+      });
+      const text = await directResp.text();
+      let parsed = null;
+      try {
+        parsed = JSON.parse(text);
+      } catch (_) {
+        throw new Error(`المزود لم يُرجع JSON صالح (${directResp.status})`);
+      }
+      if (parsed && parsed.error) {
+        throw new Error(parsed.error);
+      }
+      return parsed;
+    } catch (directErr) {
+      throw new Error(lastErr?.message || directErr?.message || 'تعذر الاتصال بالمزود');
+    }
+  }
+
+  const SUPABASE_URL = 'https://uuwbiezdlkaoclseluce.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_OnhAdTQIiVap0jxArxeqTA_B5DPOxGV';
+  const WORKER_BASE_URL = 'https://mediawia-smm.medea963a.workers.dev';
+  const OWNER_EMAIL = 'othman@alsaleh.com';
+  const USD_TO_SYP = 155;
+
+  let sbClient = null;
+  if (window.supabase && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('placeholder')) {
+    sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+
+  let currentLang = 'ar';
+  let isAdminView = false;
+  let selectedPaymentMethod = 'shamcash';
+  let activeCategory = 'all';
+  let currentUser = null;
+  let sessionToken = null;
+  let _balTargetUserId = null;
+  let _balTargetSign = 1;
+  let _permTargetUserId = null;
+
+  const cloudState = {
+    settings: {
+      profitPercent: 20,
+      usdToSyp: 155,
+      dailyGiftEnabled: true,
+      dailyGiftAmount: 0.0001,
+      dailyGiftHours: 24,
+      referralPercent: 10,
+      announcement: '',
+      maintenance: false,
+      maintenanceMsg: 'نقوم حالياً بإجراء تحديثات وتطوير لخدمات ميدياوية، سنعود للعمل خلال دقائق.'
+    },
+    categories: [
+      { id: 'all', name_ar: 'الكل', name_en: 'All', icon: '🌐' },
+      { id: 'tiktok', name_ar: 'تيك توك', name_en: 'TikTok', icon: '🎵' },
+      { id: 'instagram', name_ar: 'انستقرام', name_en: 'Instagram', icon: '📸' },
+      { id: 'facebook', name_ar: 'فيسبوك', name_en: 'Facebook', icon: '📘' },
+      { id: 'telegram', name_ar: 'تلجرام', name_en: 'Telegram', icon: '✈️' },
+      { id: 'youtube', name_ar: 'يوتيوب', name_en: 'YouTube', icon: '▶️' },
+      { id: 'whatsapp', name_ar: 'واتساب', name_en: 'WhatsApp', icon: '💬' },
+      { id: 'twitter', name_ar: 'تويتر / X', name_en: 'X / Twitter', icon: '🐦' }
+    ],
+    services: [],
+    providers: [],
+    users: [],
+    orders: [],
+    recharges: [],
+    transactions: [],
+    messages: [],
+    promoCodes: [
+      { code: 'MEDIAWIA2026', amount: 0.25, usedBy: [] }
+    ]
+  };
+
+  function showToast(msg, type = 'success') {
+    const box = document.getElementById('toastBox');
+    const content = document.getElementById('toastContent');
+    box.classList.remove('hidden');
+    content.className = 'px-4 py-3 rounded-2xl text-xs font-extrabold shadow-2xl border flex items-center justify-between gap-2 ' +
+      (type === 'error'
+        ? 'bg-rose-950/95 border-rose-500 text-rose-100'
+        : 'bg-[#2a0712]/95 border-gold-400 text-gold-300');
+    content.innerHTML = `<span>${msg}</span><button onclick="document.getElementById('toastBox').classList.add('hidden')">✕</button>`;
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => box.classList.add('hidden'), 4200);
+  }
+
+  function getNextSequentialCode(existingUsers = []) {
+    const usedNums = new Set();
+    existingUsers.forEach(u => {
+      const m = String(u.publicCode || u.public_code || '').match(/(\d+)$/);
+      if (m) usedNums.add(parseInt(m[1], 10));
+    });
+    let n = 1;
+    while (usedNums.has(n)) n++;
+    return 'Mediawya' + String(n).padStart(5, '0');
+  }
+
+  function copyText(text) {
+    navigator.clipboard.writeText(text);
+    showToast('تم النسخ: ' + text);
+  }
+
+  function togglePass(inputId) {
+    const el = document.getElementById(inputId);
+    el.type = el.type === 'password' ? 'text' : 'password';
+  }
+
+  function getUsdToSyp() {
+    const val = Number(cloudState.settings?.usdToSyp);
+    return (!isNaN(val) && val > 0) ? val : 155;
+  }
+
+  function getSellRate(baseRate) {
+    const profit = Number(cloudState.settings.profitPercent || 0);
+    return Number(baseRate) * (1 + profit / 100);
+  }
+
+  function detectCategoryFromName(name) {
+    const n = (name || '').toLowerCase();
+    if (n.includes('tiktok') || n.includes('تيك')) return 'tiktok';
+    if (n.includes('insta') || n.includes('انست')) return 'instagram';
+    if (n.includes('face') || n.includes('فيس')) return 'facebook';
+    if (n.includes('tele') || n.includes('تلج') || n.includes('تيليجرام')) return 'telegram';
+    if (n.includes('you') || n.includes('يوت')) return 'youtube';
+    if (n.includes('whats') || n.includes('واتس')) return 'whatsapp';
+    if (n.includes('twitter') || n.includes('تويتر') || n.includes(' x ')) return 'twitter';
+    return 'tiktok';
+  }
+
+  async function callWorker(path, method = 'GET', body = null) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (sessionToken) {
+      headers['Authorization'] = `Bearer ${sessionToken}`;
+    }
+    const opts = { method, headers };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(`${WORKER_BASE_URL}${path}`, opts);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Worker HTTP ${res.status}`);
+    return data;
+  }
+
+  async function safeDbSelect(table, orderByCol = null, ascending = false) {
+    if (!sbClient) return [];
+    try {
+      let q = sbClient.from(table).select('*');
+      if (orderByCol) q = q.order(orderByCol, { ascending });
+      const { data, error } = await q;
+      if (error || !Array.isArray(data)) return [];
+      return data;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  async function safeDbUpsert(table, payload, onConflict = 'id') {
+    if (!sbClient) return false;
+    try {
+      const { error } = await sbClient.from(table).upsert(payload, { onConflict });
+      return !error;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function safeDbInsert(table, payload) {
+    if (!sbClient) return false;
+    try {
+      const { error } = await sbClient.from(table).insert(payload);
+      return !error;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function safeDbUpdateEq(table, payload, col, val) {
+    if (!sbClient) return false;
+    try {
+      const { error } = await sbClient.from(table).update(payload).eq(col, val);
+      return !error;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function safeDbDeleteEq(table, col, val) {
+    if (!sbClient) return false;
+    try {
+      const { error } = await sbClient.from(table).delete().eq(col, val);
+      return !error;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function saveLocalUserBalance(userId, balance) {
+    try {
+      const num = Number(balance || 0);
+      if (userId) {
+        localStorage.setItem('mediawia_bal_' + String(userId), String(num));
+      }
+      if (currentUser && String(currentUser.id) === String(userId)) {
+        localStorage.setItem('mediawia_last_bal', String(num));
+      }
+    } catch (_) {}
+  }
+
+  function loadLocalUserBalance(userId) {
+    try {
+      let raw = null;
+      if (userId) raw = localStorage.getItem('mediawia_bal_' + String(userId));
+      if ((raw === null || raw === '') && currentUser && String(currentUser.id) === String(userId)) {
+        raw = localStorage.getItem('mediawia_last_bal');
+      }
+      if (raw !== null && raw !== '') {
+        const n = Number(raw);
+        if (!isNaN(n)) return n;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function resolveBestBalance(userId, dbBalance) {
+    const localB = loadLocalUserBalance(userId);
+    const hasDb = (typeof dbBalance !== 'undefined' && dbBalance !== null && !isNaN(Number(dbBalance)));
+    const dbNum = hasDb ? Number(dbBalance) : null;
+    const hasLocal = (localB !== null && !isNaN(Number(localB)));
+    const localNum = hasLocal ? Number(localB) : null;
+
+    if (hasDb && hasLocal) {
+      return Math.max(dbNum, localNum);
+    }
+    if (hasLocal) return localNum;
+    if (hasDb) return dbNum;
+    return 0;
+  }
+
+  async function persistUserBalance(userId, newBalance) {
+    const cleanBal = Number(newBalance || 0);
+    saveLocalUserBalance(userId, cleanBal);
+    const uObj = cloudState.users.find(u => String(u.id) === String(userId));
+    if (uObj) uObj.balance = cleanBal;
+    if (currentUser && String(currentUser.id) === String(userId)) {
+      currentUser.balance = cleanBal;
+    }
+    persistLocalBackup();
+
+    if (sbClient && userId) {
+      try {
+        const { error: upErr } = await sbClient
+          .from('wallets')
+          .upsert({ user_id: userId, balance: cleanBal }, { onConflict: 'user_id' });
+        if (upErr) {
+          const { data: existingW } = await sbClient
+            .from('wallets')
+            .select('user_id')
+            .eq('user_id', userId)
+            .maybeSingle();
+          if (existingW) {
+            await sbClient.from('wallets').update({ balance: cleanBal }).eq('user_id', userId);
+          } else {
+            await sbClient.from('wallets').insert({ user_id: userId, balance: cleanBal });
+          }
+        }
+      } catch (e) {
+        console.warn('Wallet cloud sync note:', e);
+      }
+    }
+    return cleanBal;
+  }
+
+  function persistLocalBackup() {
+    try {
+      localStorage.setItem('mediawia_local_backup_v1', JSON.stringify({
+        providers: cloudState.providers,
+        services: cloudState.services,
+        settings: cloudState.settings,
+        users: cloudState.users.map(u => {
+          saveLocalUserBalance(u.id, u.balance);
+          return {
+            id: u.id,
+            balance: u.balance,
+            publicCode: u.publicCode,
+            full_name: u.full_name,
+            role: u.role,
+            permissions: u.permissions,
+            frozen: u.frozen
+          };
+        }),
+        orders: cloudState.orders,
+        recharges: cloudState.recharges,
+        transactions: cloudState.transactions,
+        messages: cloudState.messages,
+        promoCodes: cloudState.promoCodes
+      }));
+    } catch (_) {}
+  }
+
+  function restoreLocalBackup() {
+    try {
+      const raw = localStorage.getItem('mediawia_local_backup_v1');
+      if (!raw) return;
+      const b = JSON.parse(raw);
+      if (Array.isArray(b.providers) && b.providers.length) cloudState.providers = b.providers;
+      if (Array.isArray(b.services) && b.services.length) cloudState.services = b.services;
+      if (b.settings) cloudState.settings = { ...cloudState.settings, ...b.settings };
+      if (Array.isArray(b.users) && b.users.length) {
+        b.users.forEach(bu => {
+          const idx = cloudState.users.findIndex(u => u.id === bu.id);
+          if (idx >= 0) {
+            cloudState.users[idx] = { ...cloudState.users[idx], ...bu };
+          } else {
+            cloudState.users.push(bu);
+          }
+        });
+      }
+      if (Array.isArray(b.orders) && b.orders.length) cloudState.orders = b.orders;
+      if (Array.isArray(b.recharges) && b.recharges.length) cloudState.recharges = b.recharges;
+      if (Array.isArray(b.transactions) && b.transactions.length) cloudState.transactions = b.transactions;
+      if (Array.isArray(b.messages) && b.messages.length) cloudState.messages = b.messages;
+      if (Array.isArray(b.promoCodes) && b.promoCodes.length) cloudState.promoCodes = b.promoCodes;
+    } catch (_) {}
+  }
+
+  async function syncAllFromCloud(notify = false) {
+    restoreLocalBackup();
+    try {
+      const settingsRes = await callWorker('/admin/settings', 'GET').catch(() => null);
+      if (settingsRes && typeof settingsRes.profitPercent !== 'undefined') {
+        cloudState.settings.profitPercent = Number(settingsRes.profitPercent);
+      }
+
+      const provRes = await callWorker('/admin/providers', 'GET').catch(() => null);
+      if (provRes) {
+        const list = Array.isArray(provRes) ? provRes : (provRes.providers || []);
+        if (list.length) {
+          cloudState.providers = list.map(p => ({
+            id: p.id,
+            name: p.name || 'مزود API',
+            url: p.url || p.api_url || '',
+            apiKey: p.apiKey || p.api_key || p.key || '',
+            balance: p.balance || 'اضغط لفحص الرصيد'
+          }));
+        }
+      }
+
+      if (sbClient) {
+        const [provQ, srvQ, profQ, walQ, ordQ, setQ] = await Promise.all([
+          sbClient.from('providers').select('*').order('id', { ascending: true }),
+          sbClient.from('services').select('*').order('id', { ascending: true }),
+          sbClient.from('profiles').select('*'),
+          sbClient.from('wallets').select('*'),
+          sbClient.from('service_orders').select('*').order('created_at', { ascending: false }),
+          sbClient.from('profit_settings').select('*').limit(1).maybeSingle()
+        ]);
+        const walletMap = new Map();
+        if (walQ && Array.isArray(walQ.data)) {
+          walQ.data.forEach(w => {
+            if (w && w.user_id) walletMap.set(String(w.user_id), Number(w.balance || 0));
+          });
+        }
+
+        if (provQ && provQ.data && provQ.data.length) {
+          const existingMap = new Map(cloudState.providers.map(p => [String(p.id), p]));
+          cloudState.providers = provQ.data.map(p => {
+            const prev = existingMap.get(String(p.id)) || {};
+            return {
+              id: p.id,
+              name: p.name || prev.name || 'مزود API',
+              url: p.api_url || p.url || prev.url || '',
+              apiKey: prev.apiKey || '',
+              balance: prev.balance || 'اضغط لفحص الرصيد'
+            };
+          });
+        }
+
+        if (srvQ.data) {
+          cloudState.services = srvQ.data.map(s => ({
+            id: s.id,
+            external_id: s.external_service_id || s.id,
+            provider_id: s.provider_id || (cloudState.providers[0]?.id || ''),
+            category_id: s.category_id || detectCategoryFromName(s.name),
+            name: s.name,
+            base_rate: Number(s.provider_rate || s.base_rate || s.rate || 0),
+            min_qty: Number(s.min_quantity || s.min_qty || 100),
+            max_qty: Number(s.max_quantity || s.max_qty || 10000),
+            desc: s.description || ''
+          }));
+        }
+
+        try {
+          const [rchQ, msgQ] = await Promise.all([
+            sbClient.from('recharge_requests').select('*').order('created_at', { ascending: false }),
+            sbClient.from('support_messages').select('*').order('created_at', { ascending: false })
+          ]);
+          if (rchQ && !rchQ.error && Array.isArray(rchQ.data)) {
+            cloudState.recharges = rchQ.data.map(r => ({
+              id: r.id,
+              userId: r.user_id,
+              userName: r.user_name || 'مستخدم',
+              userCode: r.user_code || '',
+              method: r.method || '',
+              amountUsd: Number(r.amount_usd || 0),
+              txId: r.tx_id || '',
+              receipt: r.receipt_url || '',
+              status: r.status || 'pending',
+              date: r.created_at ? new Date(r.created_at).toLocaleString('ar-EG') : ''
+            }));
+          }
+          if (msgQ && !msgQ.error && Array.isArray(msgQ.data)) {
+            cloudState.messages = msgQ.data.map(m => ({
+              id: m.id,
+              userCode: m.user_code || '',
+              userName: m.user_name || 'مستخدم',
+              text: m.message || '',
+              image: m.image_url || '',
+              date: m.created_at ? new Date(m.created_at).toLocaleString('ar-EG') : ''
+            }));
+          }
+          const promoRows = await safeDbSelect('promo_codes');
+          if (promoRows.length) {
+            cloudState.promoCodes = promoRows.map(pr => ({
+              code: String(pr.code || '').toUpperCase(),
+              amount: Number(pr.amount || 0),
+              usedBy: Array.isArray(pr.used_by) ? pr.used_by : []
+            }));
+          }
+          const txRows = await safeDbSelect('wallet_transactions', 'created_at', false);
+          if (txRows.length) {
+            cloudState.transactions = txRows.map(tx => ({
+              userId: tx.user_id,
+              type: tx.description || tx.type || 'حركة مالية',
+              amount: Number(tx.amount || 0),
+              note: tx.type || '',
+              date: tx.created_at ? new Date(tx.created_at).toLocaleString('ar-EG') : ''
+            }));
+          }
+        } catch (_) {}
+
+        if (profQ.data) {
+          const sortedProfs = [...profQ.data].sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+          const usedCodes = new Set();
+          cloudState.users = sortedProfs.map((p, idx) => {
+            const dbWalletBal = walletMap.has(String(p.id)) ? walletMap.get(String(p.id)) : (typeof p.wallet_balance !== 'undefined' ? Number(p.wallet_balance) : null);
+            const wBal = resolveBestBalance(p.id, dbWalletBal);
+            if (wBal !== dbWalletBal) saveLocalUserBalance(p.id, wBal);
+            let code = (p.public_code || '').trim();
+            if (!code || usedCodes.has(code)) {
+              let seq = idx + 1;
+              do {
+                code = 'Mediawya' + String(seq).padStart(5, '0');
+                seq++;
+              } while (usedCodes.has(code));
+              if (sbClient && p.id) {
+                sbClient.from('profiles').update({ public_code: code }).eq('id', p.id).then(() => {});
+              }
+            }
+            usedCodes.add(code);
+            return {
+              id: p.id,
+              email: p.email,
+              full_name: p.full_name || p.email?.split('@')[0] || 'مستخدم',
+              publicCode: code,
+              role: (p.role === 'owner' && p.email === OWNER_EMAIL) ? 'owner' : (p.role || 'user'),
+              balance: Number(wBal || 0),
+              frozen: Boolean(p.is_frozen),
+              lastGiftAt: p.last_gift_at ? Number(p.last_gift_at) : 0,
+              permissions: p.permissions || {
+                manageUsers: false,
+                manageRecharges: false,
+                manageProviders: false,
+                manageSettings: false,
+                manageOrders: false
+              }
+            };
+          });
+          if (currentUser) {
+            const freshMe = cloudState.users.find(u => u.id === currentUser.id);
+            if (freshMe) currentUser = { ...currentUser, ...freshMe };
+          }
+        }
+
+        if (ordQ.data) {
+          cloudState.orders = ordQ.data.map(o => ({
+            id: o.external_order_id || o.id,
+            userId: o.user_id,
+            userEmail: o.user_email || '',
+            serviceName: o.service_name || `خدمة #${o.service_id}`,
+            link: o.target_link || o.link,
+            quantity: o.quantity,
+            charge: Number(o.total_price || o.charge || 0),
+            status: o.status || 'قيد التنفيذ',
+            createdAt: new Date(o.created_at).toLocaleString('ar-EG')
+          }));
+        }
+
+        if (setQ.data) {
+          if (typeof setQ.data.profit_percent !== 'undefined') {
+            cloudState.settings.profitPercent = Number(setQ.data.profit_percent);
+          }
+          if (typeof setQ.data.daily_gift_enabled !== 'undefined') {
+            cloudState.settings.dailyGiftEnabled = Boolean(setQ.data.daily_gift_enabled);
+          }
+          if (typeof setQ.data.daily_gift_amount !== 'undefined') {
+            cloudState.settings.dailyGiftAmount = Number(setQ.data.daily_gift_amount);
+          }
+          if (typeof setQ.data.daily_gift_hours !== 'undefined' && setQ.data.daily_gift_hours !== null) {
+            const dbHrs = Number(setQ.data.daily_gift_hours);
+            if (!isNaN(dbHrs) && dbHrs > 0) cloudState.settings.dailyGiftHours = dbHrs;
+          }
+          if (typeof setQ.data.usd_to_syp !== 'undefined' && setQ.data.usd_to_syp !== null) {
+            const dbSyp = Number(setQ.data.usd_to_syp);
+            if (!isNaN(dbSyp) && dbSyp > 0) cloudState.settings.usdToSyp = dbSyp;
+          }
+          if (typeof setQ.data.referral_percent !== 'undefined') {
+            cloudState.settings.referralPercent = Number(setQ.data.referral_percent);
+          }
+          if (setQ.data.announcement !== null && typeof setQ.data.announcement !== 'undefined') {
+            cloudState.settings.announcement = setQ.data.announcement;
+          }
+          if (typeof setQ.data.maintenance_mode !== 'undefined') {
+            cloudState.settings.maintenance = Boolean(setQ.data.maintenance_mode);
+          }
+          if (setQ.data.maintenance_message) {
+            cloudState.settings.maintenanceMsg = setQ.data.maintenance_message;
+          }
+        }
+      }
+
+      if (currentUser) {
+        const me = cloudState.users.find(u => u.id === currentUser.id);
+        if (me) currentUser = { ...currentUser, ...me };
+        refreshUserData();
+        if (isAdminView) refreshAdminData();
+      }
+      persistLocalBackup();
+      if (notify) showToast('تمت مزامنة جميع البيانات من السحابة بنجاح');
+    } catch (err) {
+      console.warn('Cloud sync warning:', err);
+    }
+  }
+
+  function switchAuthMode(mode) {
+    const loginForm = document.getElementById('loginForm');
+    const regForm = document.getElementById('registerForm');
+    const tabLogin = document.getElementById('tabLoginBtn');
+    const tabReg = document.getElementById('tabRegisterBtn');
+
+    if (mode === 'login') {
+      loginForm.classList.remove('hidden');
+      regForm.classList.add('hidden');
+      tabLogin.className = 'py-2.5 rounded-xl text-sm font-extrabold royal-gradient text-white shadow transition';
+      tabReg.className = 'py-2.5 rounded-xl text-sm font-bold text-rose-200/70 hover:text-white transition';
+    } else {
+      loginForm.classList.add('hidden');
+      regForm.classList.remove('hidden');
+      tabReg.className = 'py-2.5 rounded-xl text-sm font-extrabold royal-gradient text-white shadow transition';
+      tabLogin.className = 'py-2.5 rounded-xl text-sm font-bold text-rose-200/70 hover:text-white transition';
+    }
+  }
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+    const password = document.getElementById('loginPassword').value;
+
+    try {
+      if (sbClient) {
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) {
+          const localUsers = JSON.parse(localStorage.getItem('mediawia_local_users_v1') || '[]');
+          const foundLocal = localUsers.find(u => u.email === email && u.password === password);
+          if (foundLocal || email === OWNER_EMAIL) {
+            const isOwner = email === OWNER_EMAIL;
+            const uid = foundLocal?.id || ('local_' + btoa(email).slice(0, 12));
+            currentUser = {
+              id: uid,
+              email,
+              full_name: foundLocal?.full_name || (isOwner ? 'مالك المنصة' : email.split('@')[0]),
+              publicCode: foundLocal?.publicCode || (isOwner ? 'Mediawya00001' : getNextSequentialCode(cloudState.users)),
+              role: isOwner ? 'owner' : (foundLocal?.role || 'user'),
+              balance: resolveBestBalance(uid, foundLocal?.balance ?? (isOwner ? 50 : 5)),
+              frozen: false,
+              lastGiftAt: 0,
+              permissions: foundLocal?.permissions || {}
+            };
+            if (!cloudState.users.some(u => u.id === currentUser.id)) {
+              cloudState.users.push({ ...currentUser });
+            }
+            await enterApp();
+            return;
+          }
+          throw new Error('الحساب غير مسجل أو كلمة المرور غير صحيحة. يرجى إنشاء حساب جديد أولاً.');
+        }
+        sessionToken = data.session?.access_token || null;
+
+        let { data: profile } = await sbClient
+          .from('profiles')
+          .select('*')
+          .eq('id', data.user.id)
+          .maybeSingle();
+
+        if (!profile) {
+          const fallbackCode = getNextSequentialCode(cloudState.users);
+          const initialRole = data.user.email === OWNER_EMAIL ? 'owner' : 'user';
+          const { data: createdProf } = await sbClient.from('profiles').upsert({
+            id: data.user.id,
+            email: data.user.email,
+            full_name: data.user.user_metadata?.full_name || email.split('@')[0],
+            public_code: fallbackCode,
+            role: initialRole
+          }).select().single();
+          await sbClient.from('wallets').upsert({ user_id: data.user.id, balance: 0 });
+          profile = createdProf;
+        }
+
+        const { data: wallet } = await sbClient
+          .from('wallets')
+          .select('balance')
+          .eq('user_id', data.user.id)
+          .maybeSingle();
+        const resolvedLoginBal = resolveBestBalance(data.user.id, wallet?.balance);
+
+        const verifiedRole = (data.user.email === OWNER_EMAIL)
+          ? 'owner'
+          : (profile?.role === 'support' ? 'support' : 'user');
+
+        currentUser = {
+          id: data.user.id,
+          email: data.user.email,
+          full_name: profile?.full_name || email.split('@')[0],
+          publicCode: profile?.public_code || getNextSequentialCode(cloudState.users),
+          role: verifiedRole,
+          balance: resolvedLoginBal,
+          frozen: Boolean(profile?.is_frozen),
+          lastGiftAt: profile?.last_gift_at ? Number(profile.last_gift_at) : 0,
+          permissions: profile?.permissions || {}
+        };
+      } else {
+        throw new Error('تعذر تهيئة الاتصال بقاعدة البيانات');
+      }
+
+      enterApp();
+    } catch (err) {
+      showToast(err.message || 'فشل تسجيل الدخول', 'error');
+    }
+  }
+
+  async function handleRegister(e) {
+    e.preventDefault();
+    const fullName = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim().toLowerCase();
+    const password = document.getElementById('regPassword').value;
+    const refCode = document.getElementById('regReferral').value.trim();
+
+    try {
+      if (sbClient) {
+        const { data, error } = await sbClient.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: fullName, referral_code: refCode } }
+        });
+        if (error) throw error;
+
+        if (data.user) {
+          const publicCode = getNextSequentialCode(cloudState.users);
+          await sbClient.from('profiles').upsert({
+            id: data.user.id,
+            email,
+            full_name: fullName,
+            public_code: publicCode,
+            role: email === OWNER_EMAIL ? 'owner' : 'user',
+            referred_by: refCode || null
+          });
+          await sbClient.from('wallets').upsert({
+            user_id: data.user.id,
+            balance: 0
+          });
+        }
+      }
+      const localUsers = JSON.parse(localStorage.getItem('mediawia_local_users_v1') || '[]');
+      if (!localUsers.some(u => u.email === email)) {
+        localUsers.push({
+          id: 'local_' + Date.now(),
+          email,
+          password,
+          full_name: fullName,
+          publicCode: getNextSequentialCode([...cloudState.users, ...localUsers]),
+          role: email === OWNER_EMAIL ? 'owner' : 'user',
+          balance: 5
+        });
+        localStorage.setItem('mediawia_local_users_v1', JSON.stringify(localUsers));
+      }
+
+      document.getElementById('regName').value = '';
+      document.getElementById('regEmail').value = '';
+      document.getElementById('regPassword').value = '';
+      document.getElementById('loginEmail').value = email;
+      switchAuthMode('login');
+      showToast('تم إنشاء الحساب بنجاح في Supabase! سجل دخولك الآن.');
+    } catch (err) {
+      showToast(err.message || 'تعذر إنشاء الحساب', 'error');
+    }
+  }
+
+  function logoutUser() {
+    if (sbClient) sbClient.auth.signOut();
+    currentUser = null;
+    sessionToken = null;
+    isAdminView = false;
+    document.getElementById('mainAppScreen').classList.add('hidden');
+    document.getElementById('maintenanceOverlay').classList.add('hidden');
+    document.getElementById('authScreen').classList.remove('hidden');
+  }
+
+  async function enterApp() {
+    if (currentUser.frozen && currentUser.role === 'user') {
+      showToast('حسابك مجمد حالياً، يرجى مراسلة الإدارة.', 'error');
+      return;
+    }
+
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('mainAppScreen').classList.remove('hidden');
+
+    await syncAllFromCloud(false);
+
+    if (cloudState.settings.maintenance && currentUser.role === 'user') {
+      document.getElementById('maintenanceMessageText').textContent = cloudState.settings.maintenanceMsg;
+      document.getElementById('maintenanceOverlay').classList.remove('hidden');
+    } else {
+      document.getElementById('maintenanceOverlay').classList.add('hidden');
+    }
+
+    const isStaff = currentUser.role === 'owner' || currentUser.role === 'support';
+    document.getElementById('toggleAdminModeBtn').classList.toggle('hidden', !isStaff);
+    document.getElementById('roleBadge').classList.toggle('hidden', !isStaff);
+    if (isStaff) {
+      document.getElementById('roleBadge').textContent = currentUser.role === 'owner' ? 'OWNER' : 'SUPPORT';
+    }
+
+    refreshUserData();
+    switchUserView('home');
+  }
+
+  function refreshUserData() {
+    if (!currentUser) return;
+    const bal = Number(currentUser.balance || 0);
+    document.getElementById('headerUserCode').textContent = currentUser.publicCode;
+    document.getElementById('headerBalanceUsd').textContent = `$${bal.toFixed(4)}`;
+    document.getElementById('headerBalanceSyp').textContent = `${Math.round(bal * getUsdToSyp()).toLocaleString()} ل.س`;
+
+    document.getElementById('homeUserName').textContent = currentUser.full_name;
+    document.getElementById('homeBalanceUsd').textContent = `$${bal.toFixed(4)}`;
+    document.getElementById('homeOrdersCount').textContent = cloudState.orders.filter(o => o.userId === currentUser.id).length;
+    document.getElementById('activeServicesHint').textContent = `${cloudState.services.length} خدمة مستوردة`;
+
+    document.getElementById('walletMainUsd').textContent = `$${bal.toFixed(4)}`;
+    document.getElementById('walletMainSyp').textContent = `${Math.round(bal * getUsdToSyp()).toLocaleString()} ليرة سورية`;
+    const rLbl = document.getElementById('walletSypRateLabel');
+    if (rLbl) rLbl.textContent = `1$ = ${getUsdToSyp().toLocaleString()} ل.س`;
+
+    document.getElementById('profileNameDisplay').textContent = currentUser.full_name;
+    document.getElementById('profileEmailDisplay').textContent = currentUser.email;
+    document.getElementById('profileCodeDisplay').textContent = currentUser.publicCode;
+    document.getElementById('myReferralCode').textContent = currentUser.publicCode;
+    document.getElementById('referralPercentBadge').textContent = `${cloudState.settings.referralPercent}%`;
+
+    const annBar = document.getElementById('announcementBar');
+    if (cloudState.settings.announcement) {
+      annBar.classList.remove('hidden');
+      document.getElementById('announcementText').textContent = cloudState.settings.announcement;
+    } else {
+      annBar.classList.add('hidden');
+    }
+
+    const giftBtn = document.getElementById('claimDailyGiftBtn');
+    const giftBadge = document.getElementById('dailyGiftBadge');
+    const giftHoursVal = Number(cloudState.settings.dailyGiftHours || 24);
+    document.getElementById('dailyGiftAmountLabel').textContent = `$${Number(cloudState.settings.dailyGiftAmount).toFixed(4)} (كل ${giftHoursVal}س)`;
+    const cooldownMs = getGiftCooldownMs();
+    const lastTs = currentUser ? getLastGiftTimestamp(currentUser.id) : 0;
+    const elapsed = lastTs ? (Date.now() - lastTs) : cooldownMs;
+    if (!cloudState.settings.dailyGiftEnabled) {
+      giftBadge.textContent = 'متوقفة';
+      giftBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300';
+      giftBtn.disabled = true;
+      giftBtn.classList.add('opacity-40');
+      giftBtn.textContent = 'متوقفة';
+    } else if (lastTs && elapsed < cooldownMs) {
+      giftBadge.textContent = 'انتظار';
+      giftBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+      giftBtn.disabled = true;
+      giftBtn.classList.add('opacity-60');
+      giftBtn.textContent = formatRemainingDuration(cooldownMs - elapsed);
+    } else {
+      giftBadge.textContent = 'متاحة';
+      giftBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+      giftBtn.disabled = false;
+      giftBtn.classList.remove('opacity-40', 'opacity-60');
+      giftBtn.textContent = 'استلام الآن';
+    }
+
+    renderCategories();
+    populateServiceDropdown();
+    renderServicesCatalog();
+    renderUserOrders();
+    renderWalletHistory();
+  }
+
+  function switchUserView(view) {
+    ['home', 'services', 'orders', 'wallet', 'profile'].forEach(v => {
+      document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      const navBtn = document.getElementById(`nav-${v}`);
+      navBtn.className = v === view
+        ? 'flex flex-col items-center py-1.5 rounded-2xl text-gold-400 bg-white/10'
+        : 'flex flex-col items-center py-1.5 rounded-2xl text-rose-200/70';
+    });
+  }
+
+  function toggleAdminView() {
+    if (currentUser.role !== 'owner' && currentUser.role !== 'support') return;
+    isAdminView = !isAdminView;
+    document.getElementById('userViewsContainer').classList.toggle('hidden', isAdminView);
+    document.getElementById('userBottomNav').classList.toggle('hidden', isAdminView);
+    document.getElementById('adminViewsContainer').classList.toggle('hidden', !isAdminView);
+    document.getElementById('adminBottomNav').classList.toggle('hidden', !isAdminView);
+
+    const btn = document.getElementById('toggleAdminModeBtn');
+    btn.textContent = isAdminView ? '📱 واجهة العميل' : '⚙️ الإدارة';
+
+    if (isAdminView) {
+      refreshAdminData();
+      switchAdminView('dashboard');
+    } else {
+      refreshUserData();
+    }
+  }
+
+  function hasPerm(permKey) {
+    if (!currentUser) return false;
+    if (currentUser.role === 'owner') return true;
+    if (currentUser.role === 'support') {
+      return Boolean(currentUser.permissions?.[permKey]);
+    }
+    return false;
+  }
+
+  function switchAdminView(view) {
+    if (view === 'providers' && !hasPerm('manageProviders')) {
+      return showToast('ليس لديك صلاحية إدارة المزودين والخدمات', 'error');
+    }
+    if (view === 'recharges' && !hasPerm('manageRecharges') && !hasPerm('manageOrders')) {
+      return showToast('ليس لديك صلاحية مراجعة الشحن والرسائل', 'error');
+    }
+    if (view === 'users' && !hasPerm('manageUsers')) {
+      return showToast('ليس لديك صلاحية إدارة الأعضاء', 'error');
+    }
+    if (view === 'orders' && !hasPerm('manageOrders')) {
+      return showToast('ليس لديك صلاحية إدارة الطلبات', 'error');
+    }
+
+    ['dashboard', 'providers', 'recharges', 'users', 'orders'].forEach(v => {
+      document.getElementById(`admin-${v}`).classList.toggle('hidden', v !== view);
+      const navBtn = document.getElementById(`anav-${v}`);
+      navBtn.className = v === view
+        ? 'flex flex-col items-center py-1.5 rounded-2xl text-gold-400 bg-white/10'
+        : 'flex flex-col items-center py-1.5 rounded-2xl text-rose-200/70';
+    });
+  }
+
+  function renderCategories() {
+    const container = document.getElementById('categoryChips');
+    container.innerHTML = cloudState.categories.map(cat => `
+      <button type="button" onclick="selectCategory('${cat.id}')"
+        class="shrink-0 px-3.5 py-2 rounded-2xl text-xs font-extrabold border transition flex items-center gap-1.5 ${
+          activeCategory === cat.id
+            ? 'royal-gradient border-gold-400 text-white shadow'
+            : 'bg-black/35 border-white/10 text-rose-200'
+        }">
+        <span>${cat.icon}</span>
+        <span>${currentLang === 'ar' ? cat.name_ar : cat.name_en}</span>
+      </button>
+    `).join('');
+  }
+
+  function selectCategory(catId) {
+    activeCategory = catId;
+    renderCategories();
+    populateServiceDropdown();
+  }
+
+  function populateServiceDropdown() {
+    const select = document.getElementById('serviceSelect');
+    const filtered = activeCategory === 'all'
+      ? cloudState.services
+      : cloudState.services.filter(s => s.category_id === activeCategory);
+
+    if (!filtered.length) {
+      select.innerHTML = `<option value="">-- لا توجد خدمات مستوردة في هذا القسم حالياً --</option>`;
+      onServiceChange();
+      return;
+    }
+
+    select.innerHTML = `<option value="">-- اختر الخدمة (${filtered.length}) --</option>` +
+      filtered.map(s => {
+        const sellRate = getSellRate(s.base_rate).toFixed(4);
+        return `<option value="${s.id}">${s.name} — $${sellRate} / 1000</option>`;
+      }).join('');
+    onServiceChange();
+  }
+
+  function onServiceChange() {
+    const val = document.getElementById('serviceSelect').value;
+    const srv = cloudState.services.find(s => String(s.id) === String(val));
+    const box = document.getElementById('serviceInfoBox');
+    if (!srv) {
+      box.classList.add('hidden');
+      document.getElementById('orderTotalPrice').textContent = '$0.0000';
+      return;
+    }
+    box.classList.remove('hidden');
+    const sellRate = getSellRate(srv.base_rate);
+    document.getElementById('srvRateDisplay').textContent = `$${sellRate.toFixed(4)}`;
+    document.getElementById('srvMinMaxDisplay').textContent = `${srv.min_qty.toLocaleString()} - ${srv.max_qty.toLocaleString()}`;
+    document.getElementById('srvDescDisplay').textContent = srv.desc || '';
+    calculateOrderPrice();
+  }
+
+  function calculateOrderPrice() {
+    const val = document.getElementById('serviceSelect').value;
+    const qty = Number(document.getElementById('orderQtyInput').value || 0);
+    const srv = cloudState.services.find(s => String(s.id) === String(val));
+    if (!srv || qty <= 0) {
+      document.getElementById('orderTotalPrice').textContent = '$0.0000';
+      return 0;
+    }
+    const sellRate = getSellRate(srv.base_rate);
+    const total = (qty / 1000) * sellRate;
+    document.getElementById('orderTotalPrice').textContent = `$${total.toFixed(4)}`;
+    return total;
+  }
+
+  async function submitServiceOrder() {
+    const val = document.getElementById('serviceSelect').value;
+    const link = document.getElementById('orderLinkInput').value.trim();
+    const qty = Number(document.getElementById('orderQtyInput').value || 0);
+    const srv = cloudState.services.find(s => String(s.id) === String(val));
+
+    if (!srv) return showToast('يرجى اختيار خدمة مستوردة أولاً', 'error');
+    if (!link) return showToast('يرجى إدخال الرابط المطلوب', 'error');
+    if (qty < srv.min_qty || qty > srv.max_qty) {
+      return showToast(`الكمية يجب أن تكون بين ${srv.min_qty} و ${srv.max_qty}`, 'error');
+    }
+
+    const totalCost = calculateOrderPrice();
+    if (currentUser.balance < totalCost) {
+      return showToast('رصيدك غير كافٍ، يرجى شحن المحفظة أولاً', 'error');
+    }
+
+    const btn = document.getElementById('submitOrderBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ جاري إرسال الطلب للمزود...';
+
+    try {
+      const provId = srv.provider_id || cloudState.providers[0]?.id;
+      if (!provId) throw new Error('لا يوجد مزود مرتبط بهذه الخدمة');
+
+      const provObj = cloudState.providers.find(p => String(p.id) === String(provId));
+      const workerRes = await fetchSmmEndpoint(provObj, 'add', {
+        service: String(srv.external_id || srv.id),
+        link,
+        quantity: String(qty)
+      });
+      if (!workerRes?.order) {
+        throw new Error(workerRes?.error || 'فشل إرسال الطلب إلى مزود الخدمة');
+      }
+
+      const externalOrderId = String(workerRes.order);
+      const nextOrderBal = Number((Number(currentUser.balance || 0) - totalCost).toFixed(6));
+      await persistUserBalance(currentUser.id, nextOrderBal);
+      if (sbClient) {
+        await sbClient.from('service_orders').insert({
+          user_id: currentUser.id,
+          user_email: currentUser.email,
+          service_id: String(srv.id),
+          service_name: srv.name,
+          external_order_id: externalOrderId,
+          target_link: link,
+          quantity: qty,
+          total_price: totalCost,
+          status: 'قيد التنفيذ'
+        });
+        await sbClient.from('wallet_transactions').insert({
+          user_id: currentUser.id,
+          type: 'order_deduct',
+          amount: -totalCost,
+          description: `${srv.name} (${qty})`
+        });
+      }
+
+      cloudState.orders.unshift({
+        id: externalOrderId,
+        userId: currentUser.id,
+        userEmail: currentUser.email,
+        serviceName: srv.name,
+        link,
+        quantity: qty,
+        charge: totalCost,
+        status: 'قيد التنفيذ',
+        createdAt: new Date().toLocaleString('ar-EG')
+      });
+
+      document.getElementById('orderLinkInput').value = '';
+      document.getElementById('orderQtyInput').value = '';
+      refreshUserData();
+      showToast(`تم تنفيذ الطلب في المزود بنجاح! رقم الطلب: ${externalOrderId}`);
+    } catch (err) {
+      showToast(err.message || 'حدث خطأ أثناء تنفيذ الطلب', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🚀 تأكيد وتنفيذ الطلب فوراً';
+    }
+  }
+
+  function renderServicesCatalog() {
+    const q = (document.getElementById('serviceSearchInput')?.value || '').toLowerCase();
+    const list = cloudState.services.filter(s => s.name.toLowerCase().includes(q));
+    document.getElementById('servicesCountBadge').textContent = `${list.length} خدمة`;
+
+    const box = document.getElementById('catalogList');
+    if (!list.length) {
+      box.innerHTML = `<div class="glass-card rounded-2xl p-6 text-center text-xs text-rose-200/70">لا توجد خدمات مستوردة حالياً. يقوم المالك باستيرادها من لوحة المزودين.</div>`;
+      return;
+    }
+
+    box.innerHTML = list.map(s => {
+      const rate = getSellRate(s.base_rate).toFixed(4);
+      return `
+        <div class="glass-card rounded-2xl p-3.5 border border-white/10 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-white">${s.name}</div>
+            <div class="text-[11px] text-rose-200/70 mt-0.5">الحد: ${s.min_qty} - ${s.max_qty}</div>
+          </div>
+          <div class="text-left shrink-0">
+            <div class="text-xs font-black text-gold-400">$${rate}</div>
+            <button onclick="quickSelectService('${s.id}')" class="mt-1 px-3 py-1 rounded-lg royal-gradient text-[11px] font-bold text-white">طلب</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function quickSelectService(serviceId) {
+    activeCategory = 'all';
+    renderCategories();
+    populateServiceDropdown();
+    document.getElementById('serviceSelect').value = serviceId;
+    onServiceChange();
+    switchUserView('home');
+  }
+
+  function renderUserOrders() {
+    const myOrders = cloudState.orders.filter(o => o.userId === currentUser.id);
+    const container = document.getElementById('userOrdersList');
+    if (!myOrders.length) {
+      container.innerHTML = `<div class="glass-card rounded-2xl p-6 text-center text-xs text-rose-200/60">لا توجد طلبات حتى الآن</div>`;
+      return;
+    }
+    container.innerHTML = myOrders.map(o => `
+      <div class="glass-card rounded-2xl p-3.5 border border-white/10 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-gold-400">#${o.id}</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300">${o.status}</span>
+        </div>
+        <div class="text-xs font-bold text-white">${o.serviceName}</div>
+        <div class="text-[11px] text-rose-200/70 truncate">${o.link}</div>
+        <div class="flex justify-between text-[11px] pt-1 border-t border-white/5">
+          <span>الكمية: <strong>${o.quantity}</strong></span>
+          <span class="text-gold-400 font-bold">$${o.charge.toFixed(4)}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function getGiftCooldownMs() {
+    const h = Number(cloudState.settings?.dailyGiftHours);
+    const validHours = (!isNaN(h) && h > 0) ? h : 24;
+    return validHours * 3600 * 1000;
+  }
+
+  async function saveLastGiftTimestamp(userId, ts) {
+    try {
+      if (userId) localStorage.setItem('mediawia_last_gift_' + String(userId), String(ts));
+    } catch (_) {}
+    if (sbClient && userId) {
+      await safeDbUpdateEq('profiles', { last_gift_at: ts }, 'id', userId);
+    }
+  }
+
+  function getLastGiftTimestamp(userId) {
+    let ts = currentUser?.lastGiftAt ? Number(currentUser.lastGiftAt) : 0;
+    const uObj = cloudState.users.find(u => String(u.id) === String(userId));
+    if (uObj?.lastGiftAt && Number(uObj.lastGiftAt) > ts) ts = Number(uObj.lastGiftAt);
+    try {
+      if (userId) {
+        const raw = localStorage.getItem('mediawia_last_gift_' + String(userId));
+        const parsed = raw ? Number(raw) : 0;
+        if (parsed > ts) ts = parsed;
+      }
+    } catch (_) {}
+    return (!isNaN(ts) && ts > 0) ? ts : 0;
+  }
+
+  function formatRemainingDuration(ms) {
+    const totalSec = Math.max(1, Math.ceil(ms / 1000));
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    if (hrs > 0) return `${hrs} ساعة و ${mins} دقيقة`;
+    if (mins > 0) return `${mins} دقيقة و ${secs} ثانية`;
+    return `${secs} ثانية`;
+  }
+
+  async function claimDailyGift() {
+    if (!cloudState.settings.dailyGiftEnabled) return showToast('الهدية اليومية متوقفة حالياً', 'error');
+    const cooldownMs = getGiftCooldownMs();
+    const lastTs = getLastGiftTimestamp(currentUser.id);
+    const nowTs = Date.now();
+    if (lastTs && (nowTs - lastTs) < cooldownMs) {
+      const rem = cooldownMs - (nowTs - lastTs);
+      return showToast(`لقد استلمت الهدية بالفعل! متبقٍ: ${formatRemainingDuration(rem)}`, 'error');
+    }
+    const gift = Number(cloudState.settings.dailyGiftAmount);
+    const nextGiftBal = Number((Number(currentUser.balance || 0) + gift).toFixed(6));
+    currentUser.lastGiftAt = nowTs;
+    await saveLastGiftTimestamp(currentUser.id, nowTs);
+    await persistUserBalance(currentUser.id, nextGiftBal);
+    if (sbClient) {
+      await sbClient.from('wallet_transactions').insert({
+        user_id: currentUser.id, type: 'daily_gift', amount: gift, description: 'الهدية اليومية'
+      });
+    }
+
+    cloudState.transactions.unshift({
+      userId: currentUser.id, type: 'الهدية اليومية 🎁', amount: gift, note: 'مكافأة الدخول اليومي', date: new Date().toLocaleString('ar-EG')
+    });
+    refreshUserData();
+    showToast(`مبروك! تمت إضافة $${gift.toFixed(4)} إلى محفظتك`);
+  }
+
+  async function redeemPromoCode() {
+    const code = document.getElementById('promoCodeInput').value.trim().toUpperCase();
+    if (!code) return showToast('أدخل الكود أولاً', 'error');
+    const found = cloudState.promoCodes.find(p => p.code === code);
+    if (!found) return showToast('الكود غير صحيح أو منتهي الصلاحية', 'error');
+    if (found.usedBy.includes(currentUser.id)) return showToast('استخدمت هذا الكود مسبقاً', 'error');
+
+    found.usedBy.push(currentUser.id);
+    if (sbClient) {
+      await safeDbUpdateEq('promo_codes', { used_by: found.usedBy }, 'code', found.code);
+      await safeDbInsert('wallet_transactions', {
+        user_id: currentUser.id, type: 'promo_code', amount: found.amount, description: `كود هدية: ${found.code}`
+      });
+    }
+    const nextPromoBal = Number((Number(currentUser.balance || 0) + found.amount).toFixed(6));
+    await persistUserBalance(currentUser.id, nextPromoBal);
+    cloudState.transactions.unshift({
+      userId: currentUser.id, type: 'كود هدية 🎟️', amount: found.amount, note: code, date: new Date().toLocaleString('ar-EG')
+    });
+    document.getElementById('promoCodeInput').value = '';
+    refreshUserData();
+    showToast(`تم تفعيل الكود وإضافة $${found.amount.toFixed(2)}!`);
+  }
+
+  function switchWalletTab(tab) {
+    ['recharge', 'transfer', 'history'].forEach(t => {
+      document.getElementById(`walletSub-${t}`).classList.toggle('hidden', t !== tab);
+      document.getElementById(`wTab-${t}`).className = t === tab
+        ? 'py-2 rounded-xl text-xs font-extrabold bg-gold-500 text-black'
+        : 'py-2 rounded-xl text-xs font-bold text-white';
+    });
+  }
+
+  function selectPaymentMethod(method) {
+    selectedPaymentMethod = method;
+    document.getElementById('shamcashDetails').classList.toggle('hidden', method !== 'shamcash');
+    document.getElementById('starsDetails').classList.toggle('hidden', method !== 'stars');
+    document.getElementById('pm-shamcash').className = method === 'shamcash'
+      ? 'p-3 rounded-2xl border-2 border-gold-400 bg-rose-950/60 text-center'
+      : 'p-3 rounded-2xl border border-white/15 bg-black/30 text-center';
+    document.getElementById('pm-stars').className = method === 'stars'
+      ? 'p-3 rounded-2xl border-2 border-gold-400 bg-rose-950/60 text-center'
+      : 'p-3 rounded-2xl border border-white/15 bg-black/30 text-center';
+  }
+
+  function previewStarsUsd() {
+    const stars = Number(document.getElementById('starsCountInput').value || 0);
+    document.getElementById('starsUsdPreview').textContent = `$${(stars / 85).toFixed(4)}`;
+  }
+
+  function submitRechargeRequest() {
+    const txId = document.getElementById('rechargeTxId').value.trim();
+    const fileInput = document.getElementById('rechargeReceiptFile');
+    let amountUsd = 0;
+    let detailsText = '';
+
+    if (selectedPaymentMethod === 'shamcash') {
+      const curr = document.getElementById('rechargeCurrency').value;
+      const rawAmt = Number(document.getElementById('rechargeAmount').value || 0);
+      if (curr === 'USD' && rawAmt < 1) return showToast('الحد الأدنى للشحن بالدولار هو 1$', 'error');
+      if (curr === 'SYP' && rawAmt < 200) return showToast('الحد الأدنى للشحن بالسوري هو 200 ل.س', 'error');
+      amountUsd = curr === 'USD' ? rawAmt : (rawAmt / getUsdToSyp());
+      detailsText = `شام كاش (${rawAmt} ${curr})`;
+    } else {
+      const stars = Number(document.getElementById('starsCountInput').value || 0);
+      if (stars < 85) return showToast('الحد الأدنى لتحويل نجوم تلجرام هو 85 نجمة (1$)', 'error');
+      amountUsd = stars / 85;
+      detailsText = `نجوم تلجرام (${stars} نجمة)`;
+    }
+
+    if (!txId) return showToast('يرجى إدخال رقم عملية التحويل', 'error');
+
+    const finalizeRequest = async (receiptDataUrl) => {
+      const reqObj = {
+        id: 'RCH-' + Math.floor(1000 + Math.random() * 9000),
+        userId: currentUser.id,
+        userName: currentUser.full_name,
+        userCode: currentUser.publicCode,
+        method: detailsText,
+        amountUsd: Number(amountUsd.toFixed(4)),
+        txId,
+        receipt: receiptDataUrl,
+        status: 'pending',
+        date: new Date().toLocaleString('ar-EG')
+      };
+      cloudState.recharges.unshift(reqObj);
+      if (sbClient) {
+        await sbClient.from('recharge_requests').insert({
+          id: reqObj.id,
+          user_id: reqObj.userId,
+          user_name: reqObj.userName,
+          user_code: reqObj.userCode,
+          method: reqObj.method,
+          amount_usd: reqObj.amountUsd,
+          tx_id: reqObj.txId,
+          receipt_url: reqObj.receipt ? reqObj.receipt.slice(0, 500000) : null,
+          status: 'pending'
+        }).then(() => {});
+      }
+      persistLocalBackup();
+      document.getElementById('rechargeTxId').value = '';
+      fileInput.value = '';
+      showToast('تم إرسال طلب الشحن للإدارة بنجاح!');
+    };
+
+    if (fileInput.files && fileInput.files[0]) {
+      const reader = new FileReader();
+      reader.onload = () => finalizeRequest(reader.result);
+      reader.readAsDataURL(fileInput.files[0]);
+    } else {
+      finalizeRequest('');
+    }
+  }
+
+  async function submitWalletTransfer() {
+    const target = document.getElementById('transferRecipient').value.trim().toLowerCase();
+    const amount = Number(document.getElementById('transferAmount').value || 0);
+    if (!target || amount <= 0) return showToast('يرجى إدخال المستلم والمبلغ الصحيح', 'error');
+    if (currentUser.balance < amount) return showToast('رصيدك غير كافٍ للتحويل', 'error');
+
+    const recipient = cloudState.users.find(
+      u => u.publicCode.toLowerCase() === target || u.email.toLowerCase() === target
+    );
+    if (!recipient) return showToast('لم يتم العثور على المستخدم المستلم', 'error');
+    if (recipient.id === currentUser.id) return showToast('لا يمكنك التحويل لنفسك', 'error');
+
+    await persistUserBalance(currentUser.id, Number((Number(currentUser.balance || 0) - amount).toFixed(6)));
+    await persistUserBalance(recipient.id, Number((Number(recipient.balance || 0) + amount).toFixed(6)));
+
+    const now = new Date().toLocaleString('ar-EG');
+    cloudState.transactions.unshift({
+      userId: currentUser.id, type: 'تحويل صادر 💸', amount: -amount, note: `إلى ${recipient.publicCode}`, date: now
+    });
+    cloudState.transactions.unshift({
+      userId: recipient.id, type: 'تحويل وارد 💰', amount: amount, note: `من ${currentUser.publicCode}`, date: now
+    });
+
+    document.getElementById('transferRecipient').value = '';
+    document.getElementById('transferAmount').value = '';
+    refreshUserData();
+    showToast(`تم تحويل $${amount.toFixed(2)} إلى ${recipient.full_name}`);
+  }
+
+  function renderWalletHistory() {
+    const myTx = cloudState.transactions.filter(t => t.userId === currentUser.id);
+    const box = document.getElementById('walletTransactionsList');
+    if (!myTx.length) {
+      box.innerHTML = `<div class="glass-card rounded-2xl p-5 text-center text-xs text-rose-200/60">لا توجد حركات مالية بعد</div>`;
+      return;
+    }
+    box.innerHTML = myTx.map(t => `
+      <div class="glass-card rounded-2xl p-3 border border-white/10 flex items-center justify-between">
+        <div>
+          <div class="text-xs font-extrabold text-white">${t.type}</div>
+          <div class="text-[10px] text-rose-200/70">${t.note} • ${t.date}</div>
+        </div>
+        <div class="text-xs font-black ${t.amount >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+          ${t.amount >= 0 ? '+' : ''}$${Number(t.amount).toFixed(4)}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function updateUserProfile() {
+    const newName = document.getElementById('editFullNameInput').value.trim();
+    if (!newName) return;
+    currentUser.full_name = newName;
+    if (sbClient) {
+      await sbClient.from('profiles').update({ full_name: newName }).eq('id', currentUser.id);
+    }
+    document.getElementById('editFullNameInput').value = '';
+    refreshUserData();
+    showToast('تم تحديث الاسم وحفظه في قاعدة البيانات');
+  }
+
+  function sendSupportMessage() {
+    const text = document.getElementById('supportMsgText').value.trim();
+    const fileInput = document.getElementById('supportMsgImage');
+    if (!text) return showToast('اكتب رسالتك أولاً', 'error');
+
+    const saveMsg = async (imgUrl) => {
+      const msgItem = {
+        id: 'MSG-' + Date.now(),
+        userCode: currentUser.publicCode,
+        userName: currentUser.full_name,
+        text,
+        image: imgUrl,
+        date: new Date().toLocaleString('ar-EG')
+      };
+      cloudState.messages.unshift(msgItem);
+      if (sbClient) {
+        await safeDbInsert('support_messages', {
+          user_id: currentUser.id,
+          user_code: msgItem.userCode,
+          user_name: msgItem.userName,
+          message: msgItem.text,
+          image_url: imgUrl ? imgUrl.slice(0, 500000) : null
+        });
+      }
+      persistLocalBackup();
+      document.getElementById('supportMsgText').value = '';
+      fileInput.value = '';
+      showToast('تم إرسال رسالتك وحفظها في قاعدة البيانات بنجاح');
+    };
+
+    if (fileInput.files && fileInput.files[0]) {
+      const reader = new FileReader();
+      reader.onload = () => saveMsg(reader.result);
+      reader.readAsDataURL(fileInput.files[0]);
+    } else {
+      saveMsg('');
+    }
+  }
+
+  async function createPromoCodeAdmin() {
+    if (!hasPerm('manageSettings')) return showToast('ليس لديك صلاحية إنشاء الأكواد', 'error');
+    const codeRaw = (document.getElementById('adminPromoCodeInput')?.value || '').trim().toUpperCase();
+    const amt = Number(document.getElementById('adminPromoAmountInput')?.value || 0);
+    if (!codeRaw || isNaN(amt) || amt <= 0) {
+      return showToast('أدخل اسم الكود وقيمة الهدية بالدولار', 'error');
+    }
+    const existing = cloudState.promoCodes.find(p => p.code === codeRaw);
+    const usedArr = existing?.usedBy || [];
+    if (existing) {
+      existing.amount = amt;
+    } else {
+      cloudState.promoCodes.unshift({ code: codeRaw, amount: amt, usedBy: [] });
+    }
+    if (sbClient) {
+      await safeDbUpsert('promo_codes', {
+        code: codeRaw,
+        amount: amt,
+        used_by: usedArr
+      }, 'code');
+    }
+    document.getElementById('adminPromoCodeInput').value = '';
+    document.getElementById('adminPromoAmountInput').value = '';
+    persistLocalBackup();
+    renderPromoCodesAdmin();
+    showToast(`تم إنشاء الكود (${codeRaw}) بقيمة $${amt.toFixed(4)}`);
+  }
+
+  async function deletePromoCodeAdmin(codeStr) {
+    cloudState.promoCodes = cloudState.promoCodes.filter(p => p.code !== codeStr);
+    if (sbClient) {
+      await safeDbDeleteEq('promo_codes', 'code', codeStr);
+    }
+    persistLocalBackup();
+    renderPromoCodesAdmin();
+    showToast('تم حذف الكود');
+  }
+
+  function renderPromoCodesAdmin() {
+    const box = document.getElementById('adminPromoCodesList');
+    if (!box) return;
+    if (!cloudState.promoCodes.length) {
+      box.innerHTML = `<div class="text-[11px] text-rose-200/60 text-center py-2">لا توجد أكواد منشأة</div>`;
+      return;
+    }
+    box.innerHTML = cloudState.promoCodes.map(p => `
+      <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-black/35 border border-white/10 text-xs">
+        <div>
+          <span class="font-mono font-black text-gold-400">${p.code}</span>
+          <span class="text-emerald-400 font-bold mr-2">$${Number(p.amount).toFixed(4)}</span>
+          <span class="text-[10px] text-rose-200/60">(استُخدم ${p.usedBy?.length || 0} مرة)</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="copyText('${p.code}')" class="px-2 py-1 rounded bg-white/10 text-[10px] font-bold">نسخ</button>
+          <button onclick="deletePromoCodeAdmin('${p.code}')" class="px-2 py-1 rounded bg-rose-900/70 text-[10px] font-bold text-rose-200">حذف</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function refreshAdminData() {
+    document.getElementById('statUsersCount').textContent = cloudState.users.length;
+    document.getElementById('statServicesCount').textContent = cloudState.services.length;
+    document.getElementById('statProfitPercent').textContent = `${cloudState.settings.profitPercent}%`;
+
+    document.getElementById('adminProfitInput').value = cloudState.settings.profitPercent;
+    document.getElementById('adminDailyGiftEnabled').checked = cloudState.settings.dailyGiftEnabled;
+    document.getElementById('adminDailyGiftAmount').value = cloudState.settings.dailyGiftAmount;
+    const hrsEl = document.getElementById('adminDailyGiftHours');
+    if (hrsEl) hrsEl.value = Number(cloudState.settings.dailyGiftHours || 24);
+    document.getElementById('adminUsdToSypInput').value = getUsdToSyp();
+    document.getElementById('adminReferralPercent').value = cloudState.settings.referralPercent;
+    document.getElementById('adminAnnouncementInput').value = cloudState.settings.announcement;
+    document.getElementById('adminMaintToggle').checked = cloudState.settings.maintenance;
+    document.getElementById('adminMaintMsgInput').value = cloudState.settings.maintenanceMsg;
+
+    renderProvidersAdmin();
+    renderRechargesAndMessagesAdmin();
+    renderUsersAdmin();
+    renderOrdersAdmin();
+    renderPromoCodesAdmin();
+  }
+
+  async function saveGlobalProfit() {
+    if (!hasPerm('manageSettings') && !hasPerm('manageProviders')) {
+      return showToast('ليس لديك صلاحية تعديل نسبة الربح', 'error');
+    }
+    const val = Number(document.getElementById('adminProfitInput').value);
+    if (isNaN(val) || val < 0 || val > 1000) {
+      return showToast('أدخل نسبة ربح بين 0 و 1000%', 'error');
+    }
+    cloudState.settings.profitPercent = val;
+    try {
+      await callWorker('/admin/settings', 'POST', { profitPercent: val });
+    } catch (_) {}
+    if (sbClient) {
+      await sbClient.from('profit_settings').upsert({ id: 1, profit_percent: val });
+    }
+    refreshAdminData();
+    showToast(`تم حفظ نسبة الربح العامة (${val}%) في السحابة لجميع الأجهزة!`);
+  }
+
+  async function savePlatformSettings() {
+    if (!hasPerm('manageSettings')) return showToast('ليس لديك صلاحية تعديل الإعدادات', 'error');
+    cloudState.settings.dailyGiftEnabled = document.getElementById('adminDailyGiftEnabled').checked;
+    cloudState.settings.dailyGiftAmount = Number(document.getElementById('adminDailyGiftAmount').value || 0.0001);
+    const rawHrs = Number(document.getElementById('adminDailyGiftHours')?.value || 24);
+    cloudState.settings.dailyGiftHours = (!isNaN(rawHrs) && rawHrs > 0) ? rawHrs : 24;
+    const sypInputVal = Number(document.getElementById('adminUsdToSypInput')?.value || 155);
+    cloudState.settings.usdToSyp = sypInputVal > 0 ? sypInputVal : 155;
+    cloudState.settings.referralPercent = Number(document.getElementById('adminReferralPercent').value || 10);
+
+    if (sbClient) {
+      await sbClient.from('profit_settings').upsert({
+        id: 1,
+        daily_gift_enabled: cloudState.settings.dailyGiftEnabled,
+        daily_gift_amount: cloudState.settings.dailyGiftAmount,
+        daily_gift_hours: cloudState.settings.dailyGiftHours,
+        usd_to_syp: cloudState.settings.usdToSyp,
+        referral_percent: cloudState.settings.referralPercent
+      });
+    }
+    showToast('تم حفظ إعدادات الهدية اليومية والإحالة في قاعدة البيانات');
+  }
+
+  async function publishAnnouncement() {
+    if (!hasPerm('manageSettings')) return showToast('ليس لديك صلاحية الإعلانات', 'error');
+    cloudState.settings.announcement = document.getElementById('adminAnnouncementInput').value.trim();
+    if (sbClient) {
+      await sbClient.from('profit_settings').upsert({ id: 1, announcement: cloudState.settings.announcement });
+    }
+    showToast('تم نشر الإعلان العام على جميع الأجهزة');
+  }
+
+  async function clearAnnouncement() {
+    if (!hasPerm('manageSettings')) return showToast('ليس لديك صلاحية الإعلانات', 'error');
+    cloudState.settings.announcement = '';
+    document.getElementById('adminAnnouncementInput').value = '';
+    if (sbClient) {
+      await sbClient.from('profit_settings').upsert({ id: 1, announcement: '' });
+    }
+    showToast('تم حذف الإعلان العام');
+  }
+
+  async function saveMaintenanceSettings() {
+    if (!hasPerm('manageSettings')) return showToast('ليس لديك صلاحية الصيانة', 'error');
+    cloudState.settings.maintenance = document.getElementById('adminMaintToggle').checked;
+    cloudState.settings.maintenanceMsg = document.getElementById('adminMaintMsgInput').value.trim();
+    if (sbClient) {
+      await sbClient.from('profit_settings').upsert({
+        id: 1,
+        maintenance_mode: cloudState.settings.maintenance,
+        maintenance_message: cloudState.settings.maintenanceMsg
+      });
+    }
+    showToast('تم تحديث وضع الصيانة في السحابة');
+  }
+
+  async function addProviderWorker() {
+    if (!hasPerm('manageProviders')) return showToast('ليس لديك صلاحية إضافة مزودين', 'error');
+    const name = document.getElementById('provNameInput').value.trim();
+    const url = document.getElementById('provUrlInput').value.trim();
+    const key = document.getElementById('provKeyInput').value.trim();
+    if (!name || !url) return showToast('يرجى تعبئة اسم المزود ورابط API', 'error');
+
+    const btn = document.getElementById('addProvBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ جاري حفظ المزود...';
+
+    let provId = 'prov_' + Date.now();
+    let workerSaved = false;
+
+    try {
+      const res = await callWorker('/admin/providers', 'POST', {
+        name,
+        url,
+        api_url: url,
+        apiKey: key,
+        api_key: key,
+        key
+      });
+      provId = res?.id || res?.provider?.id || provId;
+      workerSaved = true;
+    } catch (workerErr) {
+      console.warn('Worker provider add note:', workerErr.message);
+    }
+
+    try {
+      let dbSaved = false;
+      if (sbClient) {
+        const { error: sbErr } = await sbClient.from('providers').upsert({
+          id: provId,
+          name,
+          api_url: url,
+          is_active: true
+        });
+        if (!sbErr) {
+          dbSaved = true;
+        } else {
+          console.warn('Supabase providers RLS note:', sbErr.message);
+        }
+      }
+
+      cloudState.providers.push({
+        id: provId,
+        name,
+        url,
+        apiKey: key,
+        balance: 'اضغط لفحص الرصيد'
+      });
+
+      document.getElementById('provNameInput').value = '';
+      document.getElementById('provKeyInput').value = '';
+      persistLocalBackup();
+      renderProvidersAdmin();
+
+      if (workerSaved && dbSaved) {
+        showToast('تمت إضافة المزود وحفظه في الخادم وقاعدة البيانات بنجاح!');
+      } else if (dbSaved) {
+        showToast('تمت إضافة المزود وحفظه في قاعدة البيانات بنجاح!');
+      } else {
+        showToast('تمت إضافة المزود وحفظه محلياً بنجاح.');
+      }
+    } catch (err) {
+      showToast('تعذر حفظ المزود: ' + err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '➕ إضافة المزود وحفظه في الخادم';
+    }
+  }
+
+  async function checkProviderBalance(provId) {
+    const prov = cloudState.providers.find(p => String(p.id) === String(provId));
+    if (!prov) return;
+    prov.balance = 'جاري الفحص...';
+    renderProvidersAdmin();
+
+    try {
+      const res = await fetchSmmEndpoint(prov, 'balance');
+      const balVal = res?.balance ?? res?.data?.balance ?? res?.funds;
+      const currVal = res?.currency ?? res?.data?.currency ?? 'USD';
+      if (typeof balVal !== 'undefined' && balVal !== null && balVal !== '') {
+        prov.balance = `${Number(balVal).toFixed(4)} ${currVal}`;
+        persistLocalBackup();
+        showToast(`رصيد المزود (${prov.name}): ${prov.balance}`);
+      } else {
+        throw new Error(res?.error || 'لم يتم استلام رصيد من المزود');
+      }
+    } catch (err) {
+      prov.balance = 'تعذر الجلب';
+      persistLocalBackup();
+      showToast('تعذر جلب الرصيد: ' + err.message, 'error');
+    }
+    renderProvidersAdmin();
+  }
+
+  async function importProviderServices(provId) {
+    showToast('⏳ جاري جلب واستيراد الخدمات...');
+
+    try {
+      const provObj = cloudState.providers.find(p => String(p.id) === String(provId));
+      if (!provObj) throw new Error('المزود غير موجود');
+      const res = await fetchSmmEndpoint(provObj, 'services');
+      const rawList = Array.isArray(res)
+        ? res
+        : (Array.isArray(res?.services) ? res.services : (Array.isArray(res?.data) ? res.data : []));
+
+      if (!rawList.length) {
+        throw new Error(res?.error || 'المزود لم يُرجع أي خدمات، تأكد من رابط API ومفتاح المزود في الخادم.');
+      }
+
+      const mappedServices = rawList.map(s => {
+        const srvName = s.name || s.service_name || `Service #${s.service}`;
+        const catId = detectCategoryFromName(`${s.category || ''} ${srvName}`);
+        return {
+          id: `${provId}_${s.service || s.id}`,
+          external_id: String(s.service || s.id),
+          provider_id: provId,
+          category_id: catId,
+          name: srvName,
+          base_rate: Number(s.rate || s.price || 0),
+          min_qty: Number(s.min || 100),
+          max_qty: Number(s.max || 10000),
+          desc: s.category ? `التصنيف الأصلي: ${s.category}` : ''
+        };
+      });
+
+      let savedToCloud = false;
+      if (sbClient) {
+        const dbRows = mappedServices.map(m => {
+          const row = {
+            external_service_id: m.external_id,
+            category_id: m.category_id,
+            name: m.name,
+            provider_rate: m.base_rate,
+            min_quantity: m.min_qty,
+            max_quantity: m.max_qty,
+            description: m.desc,
+            is_active: true
+          };
+          if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(m.provider_id || ''))) {
+            row.provider_id = m.provider_id;
+          }
+          return row;
+        });
+        let lastDbErr = null;
+        for (let i = 0; i < dbRows.length; i += 50) {
+          const chunk = dbRows.slice(i, i + 50);
+          const { error: dbErr } = await sbClient.from('services').upsert(chunk, {
+            onConflict: 'external_service_id'
+          });
+          if (dbErr) {
+            lastDbErr = dbErr.message;
+            break;
+          }
+        }
+        if (lastDbErr) {
+          console.warn('Supabase services upsert note:', lastDbErr);
+        } else {
+          savedToCloud = true;
+        }
+      }
+
+      cloudState.services = [
+        ...cloudState.services.filter(s => String(s.provider_id) !== String(provId)),
+        ...mappedServices
+      ];
+
+      persistLocalBackup();
+      refreshAdminData();
+      refreshUserData();
+      showToast(savedToCloud
+        ? `✅ تم استيراد ${mappedServices.length} خدمة وحفظها في Supabase لجميع الأجهزة!`
+        : `✅ تم استيراد ${mappedServices.length} خدمة على هذا الجهاز`);
+    } catch (err) {
+      showToast('خطأ في استيراد الخدمات: ' + err.message, 'error');
+    }
+  }
+
+  async function deleteAllImportedServices() {
+    if (!hasPerm('manageProviders')) return;
+    if (sbClient) {
+      await sbClient.from('services').delete().neq('id', 0);
+    }
+    cloudState.services = [];
+    persistLocalBackup();
+    refreshAdminData();
+    refreshUserData();
+    showToast('تم مسح جميع الخدمات');
+  }
+
+  async function deleteProvider(provId) {
+    try { await callWorker(`/admin/providers/${provId}`, 'DELETE'); } catch (_) {}
+    if (sbClient) {
+      await sbClient.from('providers').delete().eq('id', provId);
+      await sbClient.from('services').delete().eq('provider_id', provId);
+    }
+    cloudState.providers = cloudState.providers.filter(p => String(p.id) !== String(provId));
+    cloudState.services = cloudState.services.filter(s => String(s.provider_id) !== String(provId));
+    persistLocalBackup();
+    refreshAdminData();
+    refreshUserData();
+    showToast('تم حذف المزود وخدماته المرتبطة');
+  }
+
+  function renderProvidersAdmin() {
+    const box = document.getElementById('providersList');
+    if (!cloudState.providers.length) {
+      box.innerHTML = `<div class="glass-card rounded-2xl p-5 text-center text-xs text-rose-200/60">لا يوجد مزودون مضافون حالياً. أضف مزوداً من النموذج أعلاه.</div>`;
+      return;
+    }
+
+    box.innerHTML = cloudState.providers.map(p => `
+      <div class="glass-card rounded-2xl p-4 border border-white/10 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-black text-white">${p.name}</div>
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-extrabold">
+            💰 ${p.balance}
+          </span>
+        </div>
+        <div class="text-[10px] text-rose-200/60 truncate" dir="ltr">${p.url}</div>
+        <div class="grid grid-cols-3 gap-1.5 pt-1">
+          <button onclick="importProviderServices('${p.id}')" class="py-2 rounded-xl gold-gradient text-black font-extrabold text-[11px]">📥 استيراد الخدمات</button>
+          <button onclick="checkProviderBalance('${p.id}')" class="py-2 rounded-xl bg-emerald-600/80 text-white font-extrabold text-[11px]">💵 رصيد المزود</button>
+          <button onclick="deleteProvider('${p.id}')" class="py-2 rounded-xl bg-rose-900/70 text-rose-200 font-bold text-[11px]">🗑️ حذف</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function handleRechargeDecision(rchId, approve) {
+    if (!hasPerm('manageRecharges')) return showToast('ليس لديك صلاحية قبول الشحن', 'error');
+    const rch = cloudState.recharges.find(r => r.id === rchId);
+    if (!rch || rch.status !== 'pending') return;
+    rch.status = approve ? 'approved' : 'rejected';
+
+    if (approve) {
+      let targetUser = cloudState.users.find(u => String(u.id) === String(rch.userId));
+      if (!targetUser && rch.userId) {
+        targetUser = {
+          id: rch.userId,
+          full_name: rch.userName || 'مستخدم',
+          publicCode: rch.userCode || '',
+          balance: 0
+        };
+        cloudState.users.push(targetUser);
+      }
+      if (targetUser) {
+        const creditAmt = Number(rch.amountUsd || 0);
+        const updatedTargetBal = Number((Number(targetUser.balance || 0) + creditAmt).toFixed(6));
+        await persistUserBalance(targetUser.id, updatedTargetBal);
+        if (sbClient && targetUser.id) {
+          await sbClient.from('wallet_transactions').insert({
+            user_id: targetUser.id,
+            type: 'recharge_approved',
+            amount: creditAmt,
+            description: rch.method || 'شحن محفظة'
+          }).then(() => {});
+        }
+        if (currentUser && String(currentUser.id) === String(targetUser.id)) {
+          currentUser.balance = targetUser.balance;
+          refreshUserData();
+        }
+        cloudState.transactions.unshift({
+          userId: targetUser.id, type: 'شحن محفظة مقبول ✅', amount: creditAmt, note: rch.method, date: new Date().toLocaleString('ar-EG')
+        });
+      }
+      if (sbClient) {
+        await sbClient.from('recharge_requests').update({ status: 'approved' }).eq('id', rch.id).then(() => {});
+      }
+      persistLocalBackup();
+      showToast('تم قبول طلب الشحن وإضافة الرصيد للمستخدم بنجاح');
+    } else if (sbClient) {
+      await sbClient.from('recharge_requests').update({ status: 'rejected' }).eq('id', rch.id).then(() => {});
+      persistLocalBackup();
+      showToast('تم رفض طلب الشحن', 'error');
+    }
+    renderRechargesAndMessagesAdmin();
+  }
+
+  function renderRechargesAndMessagesAdmin() {
+    const rBox = document.getElementById('adminRechargesList');
+    rBox.innerHTML = cloudState.recharges.length ? cloudState.recharges.map(r => `
+      <div class="glass-card rounded-2xl p-3.5 border border-white/10 space-y-2">
+        <div class="flex justify-between text-xs font-black">
+          <span>${r.userName} (${r.userCode})</span>
+          <span class="text-gold-400">$${r.amountUsd.toFixed(4)}</span>
+        </div>
+        <div class="text-[11px] text-rose-200/80">${r.method} • رقم العملية: <strong>${r.txId}</strong></div>
+        ${r.receipt ? `<img src="${r.receipt}" class="w-full max-h-40 object-contain rounded-xl bg-black/40" />` : ''}
+        ${r.status === 'pending' ? `
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="handleRechargeDecision('${r.id}', true)" class="py-2 rounded-xl bg-emerald-600 text-xs font-extrabold">✅ قبول وشحن</button>
+            <button onclick="handleRechargeDecision('${r.id}', false)" class="py-2 rounded-xl bg-rose-700 text-xs font-extrabold">❌ رفض</button>
+          </div>
+        ` : `<div class="text-xs font-bold ${r.status === 'approved' ? 'text-emerald-400' : 'text-rose-400'}">${r.status === 'approved' ? 'تم القبول' : 'مرفوض'}</div>`}
+      </div>
+    `).join('') : `<div class="glass-card rounded-2xl p-4 text-center text-xs text-rose-200/60">لا توجد طلبات شحن</div>`;
+
+    const mBox = document.getElementById('adminMessagesList');
+    mBox.innerHTML = cloudState.messages.length ? cloudState.messages.map(m => `
+      <div class="glass-card rounded-2xl p-3.5 border border-white/10 space-y-1.5">
+        <div class="flex justify-between text-xs font-bold text-gold-400">
+          <span>${m.userName} (${m.userCode})</span>
+          <span class="text-[10px] text-rose-200/60">${m.date}</span>
+        </div>
+        <p class="text-xs text-white">${m.text}</p>
+        ${m.image ? `<img src="${m.image}" class="w-full max-h-40 object-contain rounded-xl bg-black/40" />` : ''}
+      </div>
+    `).join('') : `<div class="glass-card rounded-2xl p-4 text-center text-xs text-rose-200/60">لا توجد رسائل دعم</div>`;
+  }
+
+  function openBalanceModal(userId, deltaSign) {
+    if (!hasPerm('manageUsers')) return showToast('ليس لديك صلاحية تعديل الأرصدة', 'error');
+    const u = cloudState.users.find(x => x.id === userId);
+    if (!u) return;
+    _balTargetUserId = userId;
+    _balTargetSign = deltaSign;
+    document.getElementById('balanceModalTitle').textContent = deltaSign > 0 ? '➕ شحن رصيد المستخدم' : '➖ خصم رصيد المستخدم';
+    document.getElementById('balanceModalSubtitle').textContent = `${u.full_name} (${u.publicCode}) — الرصيد الحالي: $${Number(u.balance).toFixed(4)}`;
+    document.getElementById('balanceModalAmount').value = '';
+    document.getElementById('balanceModal').classList.remove('hidden');
+  }
+
+  function closeBalanceModal() {
+    document.getElementById('balanceModal').classList.add('hidden');
+  }
+
+  async function confirmBalanceAdjustment() {
+    const amt = Number(document.getElementById('balanceModalAmount').value || 0);
+    if (!amt || amt <= 0) return showToast('أدخل مبلغاً صحيحاً', 'error');
+    const u = cloudState.users.find(x => x.id === _balTargetUserId);
+    if (!u) return;
+
+    const adjBal = Math.max(0, Number((Number(u.balance || 0) + _balTargetSign * amt).toFixed(6)));
+    await persistUserBalance(u.id, adjBal);
+    closeBalanceModal();
+    persistLocalBackup();
+    renderUsersAdmin();
+    if (currentUser.id === u.id) refreshUserData();
+    showToast('تم تحديث رصيد المستخدم وحفظه في قاعدة البيانات');
+  }
+
+  async function adminToggleFreeze(userId) {
+    if (!hasPerm('manageUsers')) return showToast('ليس لديك صلاحية تجميد الأعضاء', 'error');
+    const u = cloudState.users.find(x => x.id === userId);
+    if (!u || u.email === OWNER_EMAIL) return;
+    u.frozen = !u.frozen;
+    if (sbClient) {
+      await sbClient.from('profiles').update({ is_frozen: u.frozen }).eq('id', u.id);
+    }
+    renderUsersAdmin();
+    showToast(u.frozen ? 'تم تجميد الحساب في قاعدة البيانات' : 'تم فك التجميد');
+  }
+
+  function openPermissionsModal(userId) {
+    if (currentUser.role !== 'owner') {
+      return showToast('المالك فقط يمكنه تعديل صلاحيات المشرفين', 'error');
+    }
+    const u = cloudState.users.find(x => x.id === userId);
+    if (!u || u.email === OWNER_EMAIL) return;
+    _permTargetUserId = userId;
+    document.getElementById('permModalUserLabel').textContent = `${u.full_name} (${u.email})`;
+    document.getElementById('permIsStaff').checked = u.role === 'support';
+    document.getElementById('permManageUsers').checked = Boolean(u.permissions?.manageUsers);
+    document.getElementById('permManageRecharges').checked = Boolean(u.permissions?.manageRecharges);
+    document.getElementById('permManageProviders').checked = Boolean(u.permissions?.manageProviders);
+    document.getElementById('permManageSettings').checked = Boolean(u.permissions?.manageSettings);
+    document.getElementById('permManageOrders').checked = Boolean(u.permissions?.manageOrders);
+    document.getElementById('permissionsModal').classList.remove('hidden');
+  }
+
+  function closePermissionsModal() {
+    document.getElementById('permissionsModal').classList.add('hidden');
+  }
+
+  async function saveStaffPermissions() {
+    const u = cloudState.users.find(x => x.id === _permTargetUserId);
+    if (!u) return;
+
+    const isStaff = document.getElementById('permIsStaff').checked;
+    u.role = isStaff ? 'support' : 'user';
+    u.permissions = {
+      manageUsers: document.getElementById('permManageUsers').checked,
+      manageRecharges: document.getElementById('permManageRecharges').checked,
+      manageProviders: document.getElementById('permManageProviders').checked,
+      manageSettings: document.getElementById('permManageSettings').checked,
+      manageOrders: document.getElementById('permManageOrders').checked
+    };
+
+    if (sbClient) {
+      await sbClient.from('profiles').update({
+        role: u.role,
+        permissions: u.permissions
+      }).eq('id', u.id);
+    }
+
+    closePermissionsModal();
+    renderUsersAdmin();
+    showToast(`تم حفظ دور وصلاحيات (${u.full_name}) في قاعدة البيانات بنجاح`);
+  }
+
+  function renderUsersAdmin() {
+    document.getElementById('adminUsersList').innerHTML = cloudState.users.map(u => `
+      <div class="glass-card rounded-2xl p-3.5 border border-white/10 space-y-2">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs font-black text-white">${u.full_name} <span class="text-gold-400">(${u.publicCode})</span></div>
+            <div class="text-[10px] text-rose-200/70">${u.email} • الدور: <strong class="text-gold-300">${u.role}</strong></div>
+          </div>
+          <div class="text-xs font-black text-emerald-400">$${Number(u.balance).toFixed(4)}</div>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 pt-1 text-[11px] font-bold">
+          <button onclick="openBalanceModal('${u.id}', 1)" class="py-1.5 rounded-lg bg-emerald-600/80">+ شحن</button>
+          <button onclick="openBalanceModal('${u.id}', -1)" class="py-1.5 rounded-lg bg-amber-600/80">- خصم</button>
+          <button onclick="adminToggleFreeze('${u.id}')" class="py-1.5 rounded-lg bg-rose-700/80">${u.frozen ? 'فك حظر' : 'تجميد'}</button>
+          <button onclick="openPermissionsModal('${u.id}')" class="py-1.5 rounded-lg bg-gold-500 text-black font-extrabold">🛡️ صلاحيات</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderOrdersAdmin() {
+    const box = document.getElementById('adminOrdersList');
+    box.innerHTML = cloudState.orders.length ? cloudState.orders.map(o => `
+      <div class="glass-card rounded-2xl p-3.5 border border-white/10 space-y-1 text-xs">
+        <div class="flex justify-between font-black">
+          <span class="text-gold-400">#${o.id}</span>
+          <span>${o.userEmail}</span>
+        </div>
+        <div class="font-bold text-white">${o.serviceName} (${o.quantity})</div>
+        <div class="flex justify-between text-[11px] text-rose-200/70">
+          <span>${o.status}</span>
+          <span class="text-emerald-400 font-bold">$${o.charge.toFixed(4)}</span>
+        </div>
+      </div>
+    `).join('') : `<div class="glass-card rounded-2xl p-4 text-center text-xs text-rose-200/60">لا توجد طلبات مسجلة</div>`;
+  }
+
+  const i18nDict = {
+    ar: {
+      auth_subtitle: 'منصة التسويق الرقمي وتكبير الحسابات الأسرع والأكثر أماناً',
+      login_tab: 'تسجيل الدخول', register_tab: 'إنشاء حساب',
+      email_label: 'البريد الإلكتروني', pass_label: 'كلمة المرور', login_btn: 'دخول إلى المنصة',
+      fullname_label: 'الاسم الكامل', ref_code_label: 'كود الدعوة (اختياري)', register_btn: 'إنشاء حساب جديد',
+      welcome_back: 'أهلاً بك في ميدياوية،', current_balance: 'الرصيد الحالي', total_orders: 'إجمالي الطلبات',
+      daily_gift: 'الهدية اليومية', redeem_code: 'تفعيل كود هدية', new_order: 'طلب خدمة جديد',
+      choose_category: '1. اختر المنصة / التصنيف', choose_service: '2. اختر الخدمة',
+      target_link: '3. رابط الحساب أو المنشور', quantity: '4. الكمية المطلوبة', final_price: 'التكلفة الإجمالية:',
+      nav_home: 'الرئيسية', nav_services: 'الخدمات', nav_orders: 'طلباتي', nav_wallet: 'المحفظة', nav_profile: 'حسابي'
+    },
+    en: {
+      auth_subtitle: 'Fastest & Most Secure Digital Marketing & SMM Platform',
+      login_tab: 'Sign In', register_tab: 'Create Account',
+      email_label: 'Email Address', pass_label: 'Password', login_btn: 'Enter Platform',
+      fullname_label: 'Full Name', ref_code_label: 'Referral Code (Optional)', register_btn: 'Register Now',
+      welcome_back: 'Welcome back to MEDIAWIA,', current_balance: 'Current Balance', total_orders: 'Total Orders',
+      daily_gift: 'Daily Gift', redeem_code: 'Redeem Code', new_order: 'Place New Order',
+      choose_category: '1. Select Platform / Category', choose_service: '2. Select Service',
+      target_link: '3. Target Link', quantity: '4. Quantity', final_price: 'Total Cost:',
+      nav_home: 'Home', nav_services: 'Services', nav_orders: 'Orders', nav_wallet: 'Wallet', nav_profile: 'Account'
+    }
+  };
+
+  function toggleLanguage() {
+    currentLang = currentLang === 'ar' ? 'en' : 'ar';
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+    const badge = currentLang === 'ar' ? 'EN' : 'AR';
+    document.getElementById('langBadgeAuth').textContent = badge;
+    document.getElementById('langBadgeMain').textContent = badge;
+
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (i18nDict[currentLang][key]) el.textContent = i18nDict[currentLang][key];
+    });
+    if (currentUser) renderCategories();
+  }
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    restoreLocalBackup();
+    if (sbClient) {
+      try {
+        const { data } = await sbClient.auth.getSession();
+        if (data && data.session && data.session.user) {
+          sessionToken = data.session.access_token || null;
+          const user = data.session.user;
+          const { data: profile } = await sbClient.from('profiles').select('*').eq('id', user.id).maybeSingle();
+          const { data: wallet } = await sbClient.from('wallets').select('balance').eq('user_id', user.id).maybeSingle();
+          const resolvedBootBal = resolveBestBalance(user.id, wallet?.balance);
+          const verifiedRole = (user.email === OWNER_EMAIL)
+            ? 'owner'
+            : (profile?.role === 'support' ? 'support' : 'user');
+          currentUser = {
+            id: user.id,
+            email: user.email,
+            full_name: profile?.full_name || user.email?.split('@')[0] || 'مستخدم',
+            publicCode: profile?.public_code || 'Mediawya00001',
+            role: verifiedRole,
+            balance: resolvedBootBal,
+            frozen: Boolean(profile?.is_frozen),
+            lastGiftAt: profile?.last_gift_at ? Number(profile.last_gift_at) : 0,
+            permissions: profile?.permissions || {}
+          };
+          await enterApp();
+        }
+      } catch (e) {
+        console.warn('Auto session restore note:', e);
+      }
+    }
+  });
+</script>
+</body>
+</html>
